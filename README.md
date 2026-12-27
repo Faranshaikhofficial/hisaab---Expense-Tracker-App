@@ -1,29 +1,43 @@
-# Hisaab — Know Your Money
+# Hisaab — Know Your Money (Android)
 
-Local-first personal expense tracker for Android and Web with a monochrome zinc-silver liquid-glass UI (`GradientWaves` + `GooeyDeleteConfirm`).
+[![Download APK](https://img.shields.io/badge/Download_APK-Hisaab_v1.8.0_(44.7_MB)-09090B?style=for-the-badge&logo=android&logoColor=34D399)](https://github.com/Faranshaikhofficial/hisaab---Expense-Tracker-App/raw/main/Hisaab.apk)
 
-**100% on-device:** All transactions, budgets, splits, goals, EMIs, udhar records, OCR scans, and reminders stay strictly on your phone. No external server or cloud database.
+**[Download APK Here (Hisaab.apk — v1.8.0)](https://github.com/Faranshaikhofficial/hisaab---Expense-Tracker-App/raw/main/Hisaab.apk)**
+
+Local-first Android expense tracker with a monochrome zinc-silver liquid-glass UI (`GradientWaves` + `GooeyDeleteConfirm`).
+
+**100% on-device & private:** All transactions, budgets, splits, goals, EMIs, udhar records, screenshot OCR scans, and reminders stay strictly inside your phone. No external server or cloud database.
+
+---
+
+## Install on Android
+1. Tap **[Download APK Here](https://github.com/Faranshaikhofficial/hisaab---Expense-Tracker-App/raw/main/Hisaab.apk)** on your phone (`44.7 MB`, includes offline Google ML Kit OCR).
+2. Open the downloaded **`Hisaab.apk`** and allow **Install unknown apps** if prompted.
+3. Open **Hisaab → More → Settings** to enable:
+   - **Bank SMS capture** (`Allow SMS`)
+   - **UPI notifications** (`Enable access`) — GPay, PhonePe, Paytm, BHIM, Amazon Pay, CRED
+   - **Daily & EMI alerts** (`Allow Alerts`) — 4× daily check-ins + 3-day-before EMI & Udhar alerts
+4. *(Optional)* Long-press your home screen → **Widgets** → **Hisaab Calendar** for live day-wise expenses.
+
+---
 
 ## Features
-- **5 Swipeable Tabs** (Instagram-style horizontal gesture carousel): `Today`, `History`, `Splits`, `Insights`, `Money`
+- **5 Swipeable Tabs** (Instagram-style horizontal swipe): `Today`, `History`, `Splits`, `Insights`, `Money`
 - **Bank SMS Auto-Capture** (`SmsReceiver`) — detects debit/credit alerts, skips OTPs, separates bank name (`Kotak`, `HDFC`, `ICICI`, `SBI`, `Axis`, etc.) from actual UPI app
-- **UPI Notification Listener** (`UpiNotificationListener`) — monitors GPay, PhonePe, Paytm, BHIM, Amazon Pay, CRED, and WhatsApp Pay with smart cross-source merging (`GPay · Kotak`)
-- **Screenshot Share OCR** — share any UPI payment screenshot to **Hisaab** to auto-scan and log it offline using bundled **Google ML Kit Text Recognition**
-- **Hinglish + English Voice Add** — native Android `RecognizerIntent` mic with live preview & 1-tap save
-- **Interactive Expense Calendar + Home-Screen Widget** (`CalendarWidgetProvider`) — day-wise spend heatmap plus colored indicator dots for **Goals** (green), **Udhar return dates** (amber), and **EMIs** (blue)
-- **Auto Saving Plans** — daily, weekly, and monthly saving targets computed automatically from goal deadline and surplus
+- **UPI Notification Listener** (`UpiNotificationListener`) — smart cross-source merging so GPay/PhonePe shows accurately instead of generic bank SMS (e.g. `GPay · Kotak`)
+- **Screenshot Share OCR** — share any UPI payment screenshot to **Hisaab** to auto-scan and add it offline using bundled **Google ML Kit Text Recognition**
+- **Hinglish + English Voice Add** — native Android mic (`RecognizerIntent`) with live preview & 1-tap save
+- **Interactive Expense Calendar + Home-Screen Widget** (`CalendarWidgetProvider`) — day-wise spend heatmap + dots for **Goals** (green), **Udhar return dates** (amber), and **EMIs** (blue)
+- **Auto Saving Plans** — daily, weekly, and monthly saving targets computed from deadline and surplus
 - **Udhar Tracker** — quick return timelines (`1 Week` – `6 Months`), overdue countdown badges, and 1-tap WhatsApp reminder copy
 - **4× Daily Check-in & 3-Day-Before EMI/Udhar Notifications** (`NotificationScheduler` + `ReminderReceiver`)
-- **Backup & Restore** — CSV export and full JSON backup/restore to phone storage
+- **Export & Backup** — CSV export and full JSON backup/restore to phone storage
 
-## Build APK Locally
+---
+
+## Build From Source
 Requires JDK 21 and Android SDK (API 36) with Gradle 8.14.3:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build-apk.ps1
 ```
-
-This builds `ExpenseTracker.apk` directly from the web assets (`index.html`, `style.css`, `gooey-ui.js`, `script.js`, `icons/`) and native Android code under `android/`.
-
-## Run as Web / PWA
-Open `index.html` directly in any browser, or serve locally over HTTP for offline PWA install support.

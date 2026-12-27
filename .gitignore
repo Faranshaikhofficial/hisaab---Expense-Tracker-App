@@ -4,9 +4,8 @@ android/build/
 android/app/build/
 android/local.properties
 android/*.keystore
-android/app/src/main/assets/www/
 
-# Large binaries & local recordings (do not push third-party APK or screen recordings)
+# Local-only binaries & recordings
 AboutMoney.apk
 ExpenseTracker.apk
 *.idsig
