@@ -1292,6 +1292,8 @@
       if (instant) requestAnimationFrame(() => track.classList.remove("is-dragging"));
     }
     window.scrollTo(0, 0);
+    document.documentElement.scrollLeft = 0;
+    document.body.scrollLeft = 0;
   }
 
   function bindSwipeTabs() {

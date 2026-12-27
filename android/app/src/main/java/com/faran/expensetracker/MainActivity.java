@@ -95,6 +95,8 @@ public class MainActivity extends Activity {
         s.setSupportZoom(false);
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
+        s.setUseWideViewPort(false);
+        s.setLoadWithOverviewMode(false);
         s.setTextZoom(100);
 
         webView.addJavascriptInterface(new AndroidBridge(), "AndroidBridge");

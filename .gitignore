@@ -1,27 +1,18 @@
-# Binaries & APKs (distribute APKs via GitHub Releases instead)
-*.apk
-*.aab
-*.idsig
-*.keystore
-*.jks
-
-# Screen recordings / local media
-*.mp4
-*.mov
-*.mkv
-
-# Android / Gradle build outputs
+# Build outputs & caches
 android/.gradle/
 android/build/
 android/app/build/
 android/local.properties
+android/*.keystore
 android/app/src/main/assets/www/
-android/captures/
 
-# Tooling caches & OS junk
+# Large binaries & local recordings (do not push third-party APK or screen recordings)
+AboutMoney.apk
+ExpenseTracker.apk
+*.idsig
+*.mp4
+
+# Local tool caches
 .impeccable/
-.idea/
-*.iml
 .DS_Store
 Thumbs.db
-node_modules/

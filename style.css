@@ -95,6 +95,9 @@
 
 html {
   font-size: 16px;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
   background: var(--bg);
   color: var(--text);
   font-family: var(--font);
@@ -103,11 +106,13 @@ html {
 }
 
 body {
+  width: 100%;
+  max-width: 100%;
   min-height: 100vh;
   background: var(--bg);
   color: var(--text);
   line-height: 1.45;
-  overflow-x: hidden;
+  overflow-x: clip;
   position: relative;
 }
 
@@ -297,9 +302,11 @@ body.privacy-on .sensitive {
 
 .main-area {
   width: 100%;
+  min-width: 0;
   max-width: 1060px;
   margin: 0 auto;
   padding: 22px 26px 64px;
+  overflow-x: clip;
 }
 
 /* Topbar */
@@ -605,18 +612,24 @@ body.privacy-on .sensitive {
 
 /* Instagram-Style Swipeable Horizontal Tabs Carousel */
 .tabs-viewport {
+  position: relative;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
+  contain: layout inline-size;
   touch-action: pan-y;
 }
 
 .tabs-track {
   display: flex;
+  flex-wrap: nowrap;
   width: 100%;
+  min-width: 0;
   align-items: flex-start;
   will-change: transform;
   transform: translate3d(0%, 0, 0);
-  transition: transform 0.32s var(--ease-out);
+  transition: transform 0.3s var(--ease-out);
 }
 
 .tabs-track.is-dragging {
@@ -626,16 +639,18 @@ body.privacy-on .sensitive {
 .tab-panel {
   flex: 0 0 100%;
   width: 100%;
-  min-width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 0 1px;
+  overflow-x: clip;
 }
 
-/* Keep off-screen taller tabs from stretching the viewport */
+/* Keep off-screen taller tabs from stretching the viewport height */
 .tab-panel:not(.is-active) {
-  max-height: 80vh;
+  max-height: 60vh;
   overflow: hidden;
 }
 
@@ -1437,9 +1452,13 @@ body.privacy-on .sensitive {
 /* Sheets / Dialogs — Solid opaque surface fixes Android WebView double-blur/ghost glitch */
 .sheet {
   position: fixed;
-  inset: auto 0 0 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: auto;
   margin: 0 auto;
-  width: min(520px, 100%);
+  width: 100vw;
+  max-width: min(520px, 100vw);
   max-height: 84dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -2256,7 +2275,10 @@ textarea {
 
 @media (max-width: 960px) {
   .app-shell {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    max-width: 100vw;
+    overflow-x: clip;
   }
   .sidebar {
     display: none;
@@ -2277,6 +2299,8 @@ textarea {
     position: fixed;
     left: 10px;
     right: 10px;
+    width: auto;
+    max-width: calc(100vw - 20px);
     bottom: max(10px, env(safe-area-inset-bottom));
     padding: 6px 8px;
     border-radius: 30px;

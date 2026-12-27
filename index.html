@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#09090B" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
@@ -149,311 +149,319 @@
       <!-- Swipeable Instagram-Style Tab Carousel -->
       <div class="tabs-viewport" id="tabs-viewport">
         <div class="tabs-track" id="tabs-track">
-      <!-- TAB 1: HOME / TODAY -->
-      <section class="tab-panel is-active" id="tab-home" data-panel="home">
-        <div class="home-grid">
-          <!-- Budget Ring Hero Surface -->
-          <div class="surface budget-hero">
-            <div class="ring-wrap">
-              <svg class="budget-ring" viewBox="0 0 180 180" aria-hidden="true">
-                <circle class="ring-track" cx="90" cy="90" r="74" stroke-width="14" fill="none" />
-                <circle class="ring-progress" id="budget-ring-arc" cx="90" cy="90" r="74" stroke-width="14" fill="none"
-                  stroke-linecap="round" stroke-dasharray="464.96" stroke-dashoffset="464.96"
-                  transform="rotate(-90 90 90)" />
-              </svg>
-              <div class="ring-center">
-                <span class="ring-value tabular sensitive" id="hero-spent">₹0</span>
-                <span class="ring-caption" id="hero-budget-caption">spent of ₹40,000</span>
-              </div>
-            </div>
-            <div class="hero-details">
-              <div class="hero-status" id="hero-status-line">You are on track this month</div>
-              <div class="hero-metrics">
-                <div class="metric-row">
-                  <span class="metric-dot is-income"></span>
-                  <span class="metric-label">Income</span>
-                  <span class="metric-val is-income tabular sensitive" id="home-income">₹0</span>
+          <!-- Swipeable Instagram-Style Tab Carousel -->
+          <div class="tabs-viewport" id="tabs-viewport">
+            <div class="tabs-track" id="tabs-track">
+              <!-- TAB 1: HOME / TODAY -->
+              <section class="tab-panel is-active" id="tab-home" data-panel="home">
+                <div class="home-grid">
+                  <!-- Budget Ring Hero Surface -->
+                  <div class="surface budget-hero">
+                    <div class="ring-wrap">
+                      <svg class="budget-ring" viewBox="0 0 180 180" aria-hidden="true">
+                        <circle class="ring-track" cx="90" cy="90" r="74" stroke-width="14" fill="none" />
+                        <circle class="ring-progress" id="budget-ring-arc" cx="90" cy="90" r="74" stroke-width="14"
+                          fill="none" stroke-linecap="round" stroke-dasharray="464.96" stroke-dashoffset="464.96"
+                          transform="rotate(-90 90 90)" />
+                      </svg>
+                      <div class="ring-center">
+                        <span class="ring-value tabular sensitive" id="hero-spent">₹0</span>
+                        <span class="ring-caption" id="hero-budget-caption">spent of ₹40,000</span>
+                      </div>
+                    </div>
+                    <div class="hero-details">
+                      <div class="hero-status" id="hero-status-line">You are on track this month</div>
+                      <div class="hero-metrics">
+                        <div class="metric-row">
+                          <span class="metric-dot is-income"></span>
+                          <span class="metric-label">Income</span>
+                          <span class="metric-val is-income tabular sensitive" id="home-income">₹0</span>
+                        </div>
+                        <div class="metric-row">
+                          <span class="metric-dot is-safe"></span>
+                          <span class="metric-label" id="home-left-label">Left to spend</span>
+                          <span class="metric-val tabular sensitive" id="home-left">₹0</span>
+                        </div>
+                        <div class="metric-row">
+                          <span class="metric-dot is-neutral"></span>
+                          <span class="metric-label">Safe per day</span>
+                          <span class="metric-val tabular sensitive" id="home-safe-day">₹0</span>
+                        </div>
+                      </div>
+                      <button class="text-action" id="edit-budget-quick" type="button">Adjust monthly budget</button>
+                    </div>
+                  </div>
+
+                  <!-- Weekly Bars + Wrapped Trigger -->
+                  <div class="surface week-surface">
+                    <div class="surface-head">
+                      <h2>Last 7 days</h2>
+                      <button class="pill-btn" id="open-wrapped-btn" type="button">
+                        <svg viewBox="0 0 24 24" fill="none">
+                          <path
+                            d="M5 3v4M3 5h4M19 17v4m-2-2h4M14 4l1.2 3.8L19 9l-3.8 1.2L14 14l-1.2-3.8L9 9l3.8-1.2L14 4Z"
+                            stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                        <span>Weekly Wrapped</span>
+                      </button>
+                    </div>
+                    <div class="week-bars" id="week-bars" aria-label="Spending over the last 7 days"></div>
+                  </div>
                 </div>
-                <div class="metric-row">
-                  <span class="metric-dot is-safe"></span>
-                  <span class="metric-label" id="home-left-label">Left to spend</span>
-                  <span class="metric-val tabular sensitive" id="home-left">₹0</span>
+
+                <!-- Quick Capture Action Strip -->
+                <div class="capture-strip" role="group" aria-label="Quick capture options">
+                  <button class="capture-btn is-primary" data-action="add-tx" type="button">
+                    <svg viewBox="0 0 24 24" fill="none">
+                      <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
+                    </svg>
+                    <span>Add Entry</span>
+                  </button>
+                  <button class="capture-btn" data-action="sms-parse" type="button">
+                    <svg viewBox="0 0 24 24" fill="none">
+                      <path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4V6Z" stroke="currentColor"
+                        stroke-width="1.8" stroke-linejoin="round" />
+                      <path d="M8 9h8M8 12.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                    </svg>
+                    <span>Paste SMS / UPI</span>
+                  </button>
+                  <button class="capture-btn" data-action="voice-add" type="button">
+                    <svg viewBox="0 0 24 24" fill="none">
+                      <rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="1.8" />
+                      <path d="M5 11a7 7 0 0 0 14 0M12 18v3m-3 0h6" stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round" />
+                    </svg>
+                    <span>Voice Add</span>
+                  </button>
+                  <button class="capture-btn" data-action="goto-ask" type="button">
+                    <svg viewBox="0 0 24 24" fill="none">
+                      <path d="M21 12a8.5 8.5 0 0 1-12.5 7.5L4 21l1.5-4.5A8.5 8.5 0 1 1 21 12Z" stroke="currentColor"
+                        stroke-width="1.8" stroke-linejoin="round" />
+                      <path d="M12 8.5a2 2 0 0 1 1.4 3.4c-.6.6-1.4.8-1.4 1.8m0 2.6h.01" stroke="currentColor"
+                        stroke-width="1.8" stroke-linecap="round" />
+                    </svg>
+                    <span>Ask Money</span>
+                  </button>
                 </div>
-                <div class="metric-row">
-                  <span class="metric-dot is-neutral"></span>
-                  <span class="metric-label">Safe per day</span>
-                  <span class="metric-val tabular sensitive" id="home-safe-day">₹0</span>
+
+                <!-- Recent Transactions -->
+                <section class="surface ledger-surface">
+                  <div class="surface-head">
+                    <h2>Recent activity</h2>
+                    <button class="text-action" id="see-all-history" type="button">See all</button>
+                  </div>
+                  <div id="home-ledger"></div>
+                </section>
+              </section>
+
+              <!-- TAB 2: HISTORY -->
+              <section class="tab-panel" id="tab-history" data-panel="history">
+                <div class="surface filter-surface">
+                  <div class="search-row">
+                    <div class="search-input-wrap">
+                      <svg viewBox="0 0 24 24" fill="none">
+                        <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8" />
+                        <path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                      </svg>
+                      <input id="history-search" type="search" placeholder="Search merchant, category, or payment app"
+                        autocomplete="off" />
+                    </div>
+                    <button class="btn-secondary" id="export-csv-btn" type="button">Export CSV</button>
+                  </div>
+                  <div class="chip-row" id="history-type-chips">
+                    <button class="chip is-active" data-filter-type="all" type="button">All</button>
+                    <button class="chip" data-filter-type="expense" type="button">Expenses</button>
+                    <button class="chip" data-filter-type="income" type="button">Income</button>
+                  </div>
+                  <div class="chip-row" id="history-method-chips"></div>
                 </div>
-              </div>
-              <button class="text-action" id="edit-budget-quick" type="button">Adjust monthly budget</button>
+
+                <div class="summary-strip" id="history-summary"></div>
+
+                <section class="surface ledger-surface">
+                  <div class="surface-head">
+                    <h2 id="history-heading">Transactions</h2>
+                    <button class="text-action is-danger" id="clear-filtered-info" type="button" hidden>Reset
+                      filters</button>
+                  </div>
+                  <div id="history-ledger"></div>
+                </section>
+              </section>
+
+              <!-- TAB 3: SPLITS -->
+              <section class="tab-panel" id="tab-splits" data-panel="splits">
+                <div class="split-overview-row">
+                  <div class="surface split-stat">
+                    <span class="split-stat-label">You are owed</span>
+                    <strong class="split-stat-value is-income tabular sensitive" id="split-total-owed">₹0</strong>
+                  </div>
+                  <div class="surface split-stat">
+                    <span class="split-stat-label">You owe</span>
+                    <strong class="split-stat-value is-expense tabular sensitive" id="split-total-owe">₹0</strong>
+                  </div>
+                  <div class="surface split-stat">
+                    <span class="split-stat-label">Net balance</span>
+                    <strong class="split-stat-value tabular sensitive" id="split-total-net">₹0</strong>
+                  </div>
+                </div>
+
+                <div class="split-actions">
+                  <button class="btn-primary" id="add-split-expense-btn" type="button">
+                    <svg viewBox="0 0 24 24" fill="none">
+                      <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
+                    </svg>
+                    <span>Add Split Expense</span>
+                  </button>
+                  <button class="btn-secondary" id="add-group-btn" type="button">New Group</button>
+                </div>
+
+                <div class="split-layout">
+                  <section class="surface">
+                    <div class="surface-head">
+                      <h2>Groups</h2>
+                    </div>
+                    <div id="split-groups-list" class="group-list"></div>
+                  </section>
+
+                  <section class="surface">
+                    <div class="surface-head">
+                      <h2 id="active-group-title">Balances &amp; expenses</h2>
+                      <button class="pill-btn" id="copy-settle-msg-btn" type="button">Copy settle text</button>
+                    </div>
+                    <div id="active-group-detail"></div>
+                  </section>
+                </div>
+              </section>
+
+              <!-- TAB 4: INSIGHTS -->
+              <section class="tab-panel" id="tab-insights" data-panel="insights">
+                <div class="insights-grid">
+                  <!-- Waffle Grid -->
+                  <section class="surface">
+                    <div class="surface-head">
+                      <h2>Where did it go?</h2>
+                      <span class="muted-meta tabular" id="waffle-total-label">₹0</span>
+                    </div>
+                    <div class="waffle-grid" id="waffle-grid" aria-label="Category share grid"></div>
+                    <div class="waffle-legend" id="waffle-legend"></div>
+                  </section>
+
+                  <!-- Ask Your Money -->
+                  <section class="surface ask-surface">
+                    <div class="surface-head">
+                      <h2>Ask your money</h2>
+                    </div>
+                    <div class="ask-prompts" id="ask-prompts">
+                      <button class="chip" data-ask="How much did I spend on food?" type="button">Food spend?</button>
+                      <button class="chip" data-ask="What is my biggest expense?" type="button">Biggest
+                        expense?</button>
+                      <button class="chip" data-ask="How much via GPay?" type="button">GPay total?</button>
+                      <button class="chip" data-ask="Average daily spend?" type="button">Daily average?</button>
+                    </div>
+                    <div class="ask-thread" id="ask-thread"></div>
+                    <form class="ask-form" id="ask-form">
+                      <input id="ask-input" type="text" placeholder="Ask about a category, app, or total..."
+                        autocomplete="off" />
+                      <button class="btn-primary" type="submit">Ask</button>
+                    </form>
+                  </section>
+                </div>
+
+                <div class="insights-grid">
+                  <!-- Category Breakdown -->
+                  <section class="surface">
+                    <div class="surface-head">
+                      <h2>By category</h2>
+                    </div>
+                    <div id="category-bars" class="bar-list"></div>
+                  </section>
+
+                  <!-- Payment Methods Breakdown -->
+                  <section class="surface">
+                    <div class="surface-head">
+                      <h2>By payment method</h2>
+                    </div>
+                    <div id="method-bars" class="bar-list"></div>
+                  </section>
+                </div>
+              </section>
+
+              <!-- TAB 5: MONEY TOOLS -->
+              <section class="tab-panel" id="tab-money" data-panel="money">
+                <div class="money-grid">
+                  <!-- Savings Goals -->
+                  <section class="surface">
+                    <div class="surface-head">
+                      <h2>Savings goals</h2>
+                      <button class="pill-btn" id="add-goal-btn" type="button">+ Goal</button>
+                    </div>
+                    <div id="goals-list" class="stack-list"></div>
+                  </section>
+
+                  <!-- EMIs & Subscriptions -->
+                  <section class="surface">
+                    <div class="surface-head">
+                      <h2>EMIs &amp; subscriptions</h2>
+                      <button class="pill-btn" id="add-recurring-btn" type="button">+ Add</button>
+                    </div>
+                    <div class="recurring-total" id="recurring-total"></div>
+                    <div id="recurring-list" class="stack-list"></div>
+                  </section>
+
+                  <!-- Udhar (Lent & Borrowed) -->
+                  <section class="surface">
+                    <div class="surface-head">
+                      <h2>Udhar (Lent &amp; borrowed)</h2>
+                      <button class="pill-btn" id="add-lent-btn" type="button">+ Record</button>
+                    </div>
+                    <div class="udhar-summary" id="udhar-summary"></div>
+                    <div id="lent-list" class="stack-list"></div>
+                  </section>
+
+                  <!-- Indian FD & Tax Tools -->
+                  <section class="surface">
+                    <div class="surface-head">
+                      <h2>FD &amp; tax estimator</h2>
+                    </div>
+                    <div class="tool-tabs">
+                      <button class="chip is-active" data-tool="fd" type="button">FD Calculator</button>
+                      <button class="chip" data-tool="tax" type="button">Tax Regime</button>
+                    </div>
+                    <div id="tool-fd" class="calc-body">
+                      <div class="calc-grid">
+                        <label class="field">
+                          <span>Deposit amount</span>
+                          <input type="number" id="fd-principal" value="100000" min="1000" step="1000" />
+                        </label>
+                        <label class="field">
+                          <span>Interest rate (% p.a.)</span>
+                          <input type="number" id="fd-rate" value="7.1" min="1" max="15" step="0.1" />
+                        </label>
+                        <label class="field">
+                          <span>Tenure (years)</span>
+                          <input type="number" id="fd-years" value="3" min="0.5" max="20" step="0.5" />
+                        </label>
+                      </div>
+                      <div class="calc-result" id="fd-result"></div>
+                    </div>
+                    <div id="tool-tax" class="calc-body" hidden>
+                      <div class="calc-grid">
+                        <label class="field">
+                          <span>Annual income</span>
+                          <input type="number" id="tax-income" value="1200000" min="0" step="25000" />
+                        </label>
+                        <label class="field">
+                          <span>80C + deductions (Old)</span>
+                          <input type="number" id="tax-deductions" value="200000" min="0" step="10000" />
+                        </label>
+                      </div>
+                      <div class="calc-result" id="tax-result"></div>
+                    </div>
+                  </section>
+                </div>
+              </section>
             </div>
           </div>
-
-          <!-- Weekly Bars + Wrapped Trigger -->
-          <div class="surface week-surface">
-            <div class="surface-head">
-              <h2>Last 7 days</h2>
-              <button class="pill-btn" id="open-wrapped-btn" type="button">
-                <svg viewBox="0 0 24 24" fill="none">
-                  <path d="M5 3v4M3 5h4M19 17v4m-2-2h4M14 4l1.2 3.8L19 9l-3.8 1.2L14 14l-1.2-3.8L9 9l3.8-1.2L14 4Z"
-                    stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-                <span>Weekly Wrapped</span>
-              </button>
-            </div>
-            <div class="week-bars" id="week-bars" aria-label="Spending over the last 7 days"></div>
-          </div>
-        </div>
-
-        <!-- Quick Capture Action Strip -->
-        <div class="capture-strip" role="group" aria-label="Quick capture options">
-          <button class="capture-btn is-primary" data-action="add-tx" type="button">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
-            </svg>
-            <span>Add Entry</span>
-          </button>
-          <button class="capture-btn" data-action="sms-parse" type="button">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4V6Z" stroke="currentColor"
-                stroke-width="1.8" stroke-linejoin="round" />
-              <path d="M8 9h8M8 12.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-            </svg>
-            <span>Paste SMS / UPI</span>
-          </button>
-          <button class="capture-btn" data-action="voice-add" type="button">
-            <svg viewBox="0 0 24 24" fill="none">
-              <rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="1.8" />
-              <path d="M5 11a7 7 0 0 0 14 0M12 18v3m-3 0h6" stroke="currentColor" stroke-width="1.8"
-                stroke-linecap="round" />
-            </svg>
-            <span>Voice Add</span>
-          </button>
-          <button class="capture-btn" data-action="goto-ask" type="button">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path d="M21 12a8.5 8.5 0 0 1-12.5 7.5L4 21l1.5-4.5A8.5 8.5 0 1 1 21 12Z" stroke="currentColor"
-                stroke-width="1.8" stroke-linejoin="round" />
-              <path d="M12 8.5a2 2 0 0 1 1.4 3.4c-.6.6-1.4.8-1.4 1.8m0 2.6h.01" stroke="currentColor" stroke-width="1.8"
-                stroke-linecap="round" />
-            </svg>
-            <span>Ask Money</span>
-          </button>
-        </div>
-
-        <!-- Recent Transactions -->
-        <section class="surface ledger-surface">
-          <div class="surface-head">
-            <h2>Recent activity</h2>
-            <button class="text-action" id="see-all-history" type="button">See all</button>
-          </div>
-          <div id="home-ledger"></div>
-        </section>
-      </section>
-
-      <!-- TAB 2: HISTORY -->
-      <section class="tab-panel" id="tab-history" data-panel="history">
-        <div class="surface filter-surface">
-          <div class="search-row">
-            <div class="search-input-wrap">
-              <svg viewBox="0 0 24 24" fill="none">
-                <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8" />
-                <path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-              </svg>
-              <input id="history-search" type="search" placeholder="Search merchant, category, or payment app"
-                autocomplete="off" />
-            </div>
-            <button class="btn-secondary" id="export-csv-btn" type="button">Export CSV</button>
-          </div>
-          <div class="chip-row" id="history-type-chips">
-            <button class="chip is-active" data-filter-type="all" type="button">All</button>
-            <button class="chip" data-filter-type="expense" type="button">Expenses</button>
-            <button class="chip" data-filter-type="income" type="button">Income</button>
-          </div>
-          <div class="chip-row" id="history-method-chips"></div>
-        </div>
-
-        <div class="summary-strip" id="history-summary"></div>
-
-        <section class="surface ledger-surface">
-          <div class="surface-head">
-            <h2 id="history-heading">Transactions</h2>
-            <button class="text-action is-danger" id="clear-filtered-info" type="button" hidden>Reset filters</button>
-          </div>
-          <div id="history-ledger"></div>
-        </section>
-      </section>
-
-      <!-- TAB 3: SPLITS -->
-      <section class="tab-panel" id="tab-splits" data-panel="splits">
-        <div class="split-overview-row">
-          <div class="surface split-stat">
-            <span class="split-stat-label">You are owed</span>
-            <strong class="split-stat-value is-income tabular sensitive" id="split-total-owed">₹0</strong>
-          </div>
-          <div class="surface split-stat">
-            <span class="split-stat-label">You owe</span>
-            <strong class="split-stat-value is-expense tabular sensitive" id="split-total-owe">₹0</strong>
-          </div>
-          <div class="surface split-stat">
-            <span class="split-stat-label">Net balance</span>
-            <strong class="split-stat-value tabular sensitive" id="split-total-net">₹0</strong>
-          </div>
-        </div>
-
-        <div class="split-actions">
-          <button class="btn-primary" id="add-split-expense-btn" type="button">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
-            </svg>
-            <span>Add Split Expense</span>
-          </button>
-          <button class="btn-secondary" id="add-group-btn" type="button">New Group</button>
-        </div>
-
-        <div class="split-layout">
-          <section class="surface">
-            <div class="surface-head">
-              <h2>Groups</h2>
-            </div>
-            <div id="split-groups-list" class="group-list"></div>
-          </section>
-
-          <section class="surface">
-            <div class="surface-head">
-              <h2 id="active-group-title">Balances &amp; expenses</h2>
-              <button class="pill-btn" id="copy-settle-msg-btn" type="button">Copy settle text</button>
-            </div>
-            <div id="active-group-detail"></div>
-          </section>
-        </div>
-      </section>
-
-      <!-- TAB 4: INSIGHTS -->
-      <section class="tab-panel" id="tab-insights" data-panel="insights">
-        <div class="insights-grid">
-          <!-- Waffle Grid -->
-          <section class="surface">
-            <div class="surface-head">
-              <h2>Where did it go?</h2>
-              <span class="muted-meta tabular" id="waffle-total-label">₹0</span>
-            </div>
-            <div class="waffle-grid" id="waffle-grid" aria-label="Category share grid"></div>
-            <div class="waffle-legend" id="waffle-legend"></div>
-          </section>
-
-          <!-- Ask Your Money -->
-          <section class="surface ask-surface">
-            <div class="surface-head">
-              <h2>Ask your money</h2>
-            </div>
-            <div class="ask-prompts" id="ask-prompts">
-              <button class="chip" data-ask="How much did I spend on food?" type="button">Food spend?</button>
-              <button class="chip" data-ask="What is my biggest expense?" type="button">Biggest expense?</button>
-              <button class="chip" data-ask="How much via GPay?" type="button">GPay total?</button>
-              <button class="chip" data-ask="Average daily spend?" type="button">Daily average?</button>
-            </div>
-            <div class="ask-thread" id="ask-thread"></div>
-            <form class="ask-form" id="ask-form">
-              <input id="ask-input" type="text" placeholder="Ask about a category, app, or total..."
-                autocomplete="off" />
-              <button class="btn-primary" type="submit">Ask</button>
-            </form>
-          </section>
-        </div>
-
-        <div class="insights-grid">
-          <!-- Category Breakdown -->
-          <section class="surface">
-            <div class="surface-head">
-              <h2>By category</h2>
-            </div>
-            <div id="category-bars" class="bar-list"></div>
-          </section>
-
-          <!-- Payment Methods Breakdown -->
-          <section class="surface">
-            <div class="surface-head">
-              <h2>By payment method</h2>
-            </div>
-            <div id="method-bars" class="bar-list"></div>
-          </section>
-        </div>
-      </section>
-
-      <!-- TAB 5: MONEY TOOLS -->
-      <section class="tab-panel" id="tab-money" data-panel="money">
-        <div class="money-grid">
-          <!-- Savings Goals -->
-          <section class="surface">
-            <div class="surface-head">
-              <h2>Savings goals</h2>
-              <button class="pill-btn" id="add-goal-btn" type="button">+ Goal</button>
-            </div>
-            <div id="goals-list" class="stack-list"></div>
-          </section>
-
-          <!-- EMIs & Subscriptions -->
-          <section class="surface">
-            <div class="surface-head">
-              <h2>EMIs &amp; subscriptions</h2>
-              <button class="pill-btn" id="add-recurring-btn" type="button">+ Add</button>
-            </div>
-            <div class="recurring-total" id="recurring-total"></div>
-            <div id="recurring-list" class="stack-list"></div>
-          </section>
-
-          <!-- Udhar (Lent & Borrowed) -->
-          <section class="surface">
-            <div class="surface-head">
-              <h2>Udhar (Lent &amp; borrowed)</h2>
-              <button class="pill-btn" id="add-lent-btn" type="button">+ Record</button>
-            </div>
-            <div class="udhar-summary" id="udhar-summary"></div>
-            <div id="lent-list" class="stack-list"></div>
-          </section>
-
-          <!-- Indian FD & Tax Tools -->
-          <section class="surface">
-            <div class="surface-head">
-              <h2>FD &amp; tax estimator</h2>
-            </div>
-            <div class="tool-tabs">
-              <button class="chip is-active" data-tool="fd" type="button">FD Calculator</button>
-              <button class="chip" data-tool="tax" type="button">Tax Regime</button>
-            </div>
-            <div id="tool-fd" class="calc-body">
-              <div class="calc-grid">
-                <label class="field">
-                  <span>Deposit amount</span>
-                  <input type="number" id="fd-principal" value="100000" min="1000" step="1000" />
-                </label>
-                <label class="field">
-                  <span>Interest rate (% p.a.)</span>
-                  <input type="number" id="fd-rate" value="7.1" min="1" max="15" step="0.1" />
-                </label>
-                <label class="field">
-                  <span>Tenure (years)</span>
-                  <input type="number" id="fd-years" value="3" min="0.5" max="20" step="0.5" />
-                </label>
-              </div>
-              <div class="calc-result" id="fd-result"></div>
-            </div>
-            <div id="tool-tax" class="calc-body" hidden>
-              <div class="calc-grid">
-                <label class="field">
-                  <span>Annual income</span>
-                  <input type="number" id="tax-income" value="1200000" min="0" step="25000" />
-                </label>
-                <label class="field">
-                  <span>80C + deductions (Old)</span>
-                  <input type="number" id="tax-deductions" value="200000" min="0" step="10000" />
-                </label>
-              </div>
-              <div class="calc-result" id="tax-result"></div>
-            </div>
-          </section>
-        </div>
-      </section>
         </div>
       </div>
     </main>
