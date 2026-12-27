@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090B" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+  <title>Hisaab — Know Your Money</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <!-- Animated GradientWaves Background -->
+  <canvas id="gradient-waves-bg" class="waves-bg" aria-hidden="true"></canvas>
+  <div class="app-shell">
+    <!-- Desktop Sidebar Navigation -->
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <img src="icons/icon-192.png" alt="Hisaab" style="width:100%;height:100%;display:block;border-radius:10px;" />
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">Hisaab</span>
+          <span class="brand-tag" id="sidebar-user-label">Personal</span>
+        </div>
+      </div>
+
+      <nav class="side-nav" id="side-nav">
+        <button class="nav-item is-active" data-tab="home" type="button">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5Z" stroke="currentColor"
+              stroke-width="1.8" stroke-linejoin="round" />
+          </svg>
+          <span>Today</span>
+        </button>
+        <button class="nav-item" data-tab="history" type="button">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 8v4l3 2m6-2a9 9 0 1 1-2.64-6.36L21 8m0-5v5h-5" stroke="currentColor" stroke-width="1.8"
+              stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>History</span>
+        </button>
+        <button class="nav-item" data-tab="splits" type="button">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path
+              d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM8 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm8 2c2.76 0 5 1.79 5 4v1h-5m-8-4c-2.76 0-5 1.79-5 4v1h10v-1c0-2.21-2.24-4-5-4Z"
+              stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>Splits</span>
+        </button>
+        <button class="nav-item" data-tab="insights" type="button">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M4 19h16M7 16v-5m5 5V6m5 10v-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+              stroke-linejoin="round" />
+          </svg>
+          <span>Insights</span>
+        </button>
+        <button class="nav-item" data-tab="money" type="button">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" stroke="currentColor"
+              stroke-width="1.8" />
+            <path d="M16 12h2m-1-2v4M3 9h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+          <span>Money</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="btn-primary sidebar-add" id="sidebar-add-btn" type="button">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+          </svg>
+          <span>Add Expense</span>
+        </button>
+        <div class="sidebar-utility-row">
+          <button class="icon-btn" id="theme-toggle-side" type="button" title="Switch light or dark theme"
+            aria-label="Switch theme"></button>
+          <button class="icon-btn" id="privacy-toggle-side" type="button" title="Hide or show amounts"
+            aria-label="Toggle privacy blur"></button>
+          <button class="icon-btn" id="settings-open-side" type="button" title="Open settings" aria-label="Settings">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" stroke="currentColor" stroke-width="1.8" />
+              <path
+                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.09a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"
+                stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Viewport -->
+    <main class="main-area">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="page-title" id="page-title">Today</h1>
+          <div class="month-switcher" role="group" aria-label="Select month">
+            <button class="month-btn" id="month-prev" type="button" aria-label="Previous month">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" />
+              </svg>
+            </button>
+            <button class="month-label-btn" id="open-calendar-btn" type="button" aria-label="Open expense calendar">
+              <svg viewBox="0 0 24 24" fill="none">
+                <rect x="3" y="5" width="18" height="16" rx="3" stroke="currentColor" stroke-width="1.8" />
+                <path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+              <span class="month-label" id="month-label">Dec 2026</span>
+            </button>
+            <button class="month-btn" id="month-next" type="button" aria-label="Next month">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div class="streak-pill" id="streak-pill" title="Daily logging streak">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 3c1 3 4 4.5 4 9a4 4 0 1 1-8 0c0-1.8.8-3.4 2-4.7 0 1.7.8 2.7 1.6 3.2C11.4 8 11.4 5.5 12 3Z"
+                stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+            </svg>
+            <span id="streak-count">5d</span>
+          </div>
+          <button class="icon-btn mobile-only" id="theme-toggle-top" type="button" aria-label="Switch theme"></button>
+          <button class="icon-btn mobile-only" id="privacy-toggle-top" type="button"
+            aria-label="Toggle privacy blur"></button>
+          <button class="icon-btn mobile-only" id="settings-open-top" type="button" aria-label="Settings">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" stroke="currentColor" stroke-width="1.8" />
+              <path
+                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.09a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"
+                stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Swipeable Instagram-Style Tab Carousel -->
+      <div class="tabs-viewport" id="tabs-viewport">
+        <div class="tabs-track" id="tabs-track">
+      <!-- TAB 1: HOME / TODAY -->
+      <section class="tab-panel is-active" id="tab-home" data-panel="home">
+        <div class="home-grid">
+          <!-- Budget Ring Hero Surface -->
+          <div class="surface budget-hero">
+            <div class="ring-wrap">
+              <svg class="budget-ring" viewBox="0 0 180 180" aria-hidden="true">
+                <circle class="ring-track" cx="90" cy="90" r="74" stroke-width="14" fill="none" />
+                <circle class="ring-progress" id="budget-ring-arc" cx="90" cy="90" r="74" stroke-width="14" fill="none"
+                  stroke-linecap="round" stroke-dasharray="464.96" stroke-dashoffset="464.96"
+                  transform="rotate(-90 90 90)" />
+              </svg>
+              <div class="ring-center">
+                <span class="ring-value tabular sensitive" id="hero-spent">₹0</span>
+                <span class="ring-caption" id="hero-budget-caption">spent of ₹40,000</span>
+              </div>
+            </div>
+            <div class="hero-details">
+              <div class="hero-status" id="hero-status-line">You are on track this month</div>
+              <div class="hero-metrics">
+                <div class="metric-row">
+                  <span class="metric-dot is-income"></span>
+                  <span class="metric-label">Income</span>
+                  <span class="metric-val is-income tabular sensitive" id="home-income">₹0</span>
+                </div>
+                <div class="metric-row">
+                  <span class="metric-dot is-safe"></span>
+                  <span class="metric-label" id="home-left-label">Left to spend</span>
+                  <span class="metric-val tabular sensitive" id="home-left">₹0</span>
+                </div>
+                <div class="metric-row">
+                  <span class="metric-dot is-neutral"></span>
+                  <span class="metric-label">Safe per day</span>
+                  <span class="metric-val tabular sensitive" id="home-safe-day">₹0</span>
+                </div>
+              </div>
+              <button class="text-action" id="edit-budget-quick" type="button">Adjust monthly budget</button>
+            </div>
+          </div>
+
+          <!-- Weekly Bars + Wrapped Trigger -->
+          <div class="surface week-surface">
+            <div class="surface-head">
+              <h2>Last 7 days</h2>
+              <button class="pill-btn" id="open-wrapped-btn" type="button">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path d="M5 3v4M3 5h4M19 17v4m-2-2h4M14 4l1.2 3.8L19 9l-3.8 1.2L14 14l-1.2-3.8L9 9l3.8-1.2L14 4Z"
+                    stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span>Weekly Wrapped</span>
+              </button>
+            </div>
+            <div class="week-bars" id="week-bars" aria-label="Spending over the last 7 days"></div>
+          </div>
+        </div>
+
+        <!-- Quick Capture Action Strip -->
+        <div class="capture-strip" role="group" aria-label="Quick capture options">
+          <button class="capture-btn is-primary" data-action="add-tx" type="button">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
+            </svg>
+            <span>Add Entry</span>
+          </button>
+          <button class="capture-btn" data-action="sms-parse" type="button">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4V6Z" stroke="currentColor"
+                stroke-width="1.8" stroke-linejoin="round" />
+              <path d="M8 9h8M8 12.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+            <span>Paste SMS / UPI</span>
+          </button>
+          <button class="capture-btn" data-action="voice-add" type="button">
+            <svg viewBox="0 0 24 24" fill="none">
+              <rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="1.8" />
+              <path d="M5 11a7 7 0 0 0 14 0M12 18v3m-3 0h6" stroke="currentColor" stroke-width="1.8"
+                stroke-linecap="round" />
+            </svg>
+            <span>Voice Add</span>
+          </button>
+          <button class="capture-btn" data-action="goto-ask" type="button">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M21 12a8.5 8.5 0 0 1-12.5 7.5L4 21l1.5-4.5A8.5 8.5 0 1 1 21 12Z" stroke="currentColor"
+                stroke-width="1.8" stroke-linejoin="round" />
+              <path d="M12 8.5a2 2 0 0 1 1.4 3.4c-.6.6-1.4.8-1.4 1.8m0 2.6h.01" stroke="currentColor" stroke-width="1.8"
+                stroke-linecap="round" />
+            </svg>
+            <span>Ask Money</span>
+          </button>
+        </div>
+
+        <!-- Recent Transactions -->
+        <section class="surface ledger-surface">
+          <div class="surface-head">
+            <h2>Recent activity</h2>
+            <button class="text-action" id="see-all-history" type="button">See all</button>
+          </div>
+          <div id="home-ledger"></div>
+        </section>
+      </section>
+
+      <!-- TAB 2: HISTORY -->
+      <section class="tab-panel" id="tab-history" data-panel="history">
+        <div class="surface filter-surface">
+          <div class="search-row">
+            <div class="search-input-wrap">
+              <svg viewBox="0 0 24 24" fill="none">
+                <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8" />
+                <path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+              <input id="history-search" type="search" placeholder="Search merchant, category, or payment app"
+                autocomplete="off" />
+            </div>
+            <button class="btn-secondary" id="export-csv-btn" type="button">Export CSV</button>
+          </div>
+          <div class="chip-row" id="history-type-chips">
+            <button class="chip is-active" data-filter-type="all" type="button">All</button>
+            <button class="chip" data-filter-type="expense" type="button">Expenses</button>
+            <button class="chip" data-filter-type="income" type="button">Income</button>
+          </div>
+          <div class="chip-row" id="history-method-chips"></div>
+        </div>
+
+        <div class="summary-strip" id="history-summary"></div>
+
+        <section class="surface ledger-surface">
+          <div class="surface-head">
+            <h2 id="history-heading">Transactions</h2>
+            <button class="text-action is-danger" id="clear-filtered-info" type="button" hidden>Reset filters</button>
+          </div>
+          <div id="history-ledger"></div>
+        </section>
+      </section>
+
+      <!-- TAB 3: SPLITS -->
+      <section class="tab-panel" id="tab-splits" data-panel="splits">
+        <div class="split-overview-row">
+          <div class="surface split-stat">
+            <span class="split-stat-label">You are owed</span>
+            <strong class="split-stat-value is-income tabular sensitive" id="split-total-owed">₹0</strong>
+          </div>
+          <div class="surface split-stat">
+            <span class="split-stat-label">You owe</span>
+            <strong class="split-stat-value is-expense tabular sensitive" id="split-total-owe">₹0</strong>
+          </div>
+          <div class="surface split-stat">
+            <span class="split-stat-label">Net balance</span>
+            <strong class="split-stat-value tabular sensitive" id="split-total-net">₹0</strong>
+          </div>
+        </div>
+
+        <div class="split-actions">
+          <button class="btn-primary" id="add-split-expense-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
+            </svg>
+            <span>Add Split Expense</span>
+          </button>
+          <button class="btn-secondary" id="add-group-btn" type="button">New Group</button>
+        </div>
+
+        <div class="split-layout">
+          <section class="surface">
+            <div class="surface-head">
+              <h2>Groups</h2>
+            </div>
+            <div id="split-groups-list" class="group-list"></div>
+          </section>
+
+          <section class="surface">
+            <div class="surface-head">
+              <h2 id="active-group-title">Balances &amp; expenses</h2>
+              <button class="pill-btn" id="copy-settle-msg-btn" type="button">Copy settle text</button>
+            </div>
+            <div id="active-group-detail"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- TAB 4: INSIGHTS -->
+      <section class="tab-panel" id="tab-insights" data-panel="insights">
+        <div class="insights-grid">
+          <!-- Waffle Grid -->
+          <section class="surface">
+            <div class="surface-head">
+              <h2>Where did it go?</h2>
+              <span class="muted-meta tabular" id="waffle-total-label">₹0</span>
+            </div>
+            <div class="waffle-grid" id="waffle-grid" aria-label="Category share grid"></div>
+            <div class="waffle-legend" id="waffle-legend"></div>
+          </section>
+
+          <!-- Ask Your Money -->
+          <section class="surface ask-surface">
+            <div class="surface-head">
+              <h2>Ask your money</h2>
+            </div>
+            <div class="ask-prompts" id="ask-prompts">
+              <button class="chip" data-ask="How much did I spend on food?" type="button">Food spend?</button>
+              <button class="chip" data-ask="What is my biggest expense?" type="button">Biggest expense?</button>
+              <button class="chip" data-ask="How much via GPay?" type="button">GPay total?</button>
+              <button class="chip" data-ask="Average daily spend?" type="button">Daily average?</button>
+            </div>
+            <div class="ask-thread" id="ask-thread"></div>
+            <form class="ask-form" id="ask-form">
+              <input id="ask-input" type="text" placeholder="Ask about a category, app, or total..."
+                autocomplete="off" />
+              <button class="btn-primary" type="submit">Ask</button>
+            </form>
+          </section>
+        </div>
+
+        <div class="insights-grid">
+          <!-- Category Breakdown -->
+          <section class="surface">
+            <div class="surface-head">
+              <h2>By category</h2>
+            </div>
+            <div id="category-bars" class="bar-list"></div>
+          </section>
+
+          <!-- Payment Methods Breakdown -->
+          <section class="surface">
+            <div class="surface-head">
+              <h2>By payment method</h2>
+            </div>
+            <div id="method-bars" class="bar-list"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- TAB 5: MONEY TOOLS -->
+      <section class="tab-panel" id="tab-money" data-panel="money">
+        <div class="money-grid">
+          <!-- Savings Goals -->
+          <section class="surface">
+            <div class="surface-head">
+              <h2>Savings goals</h2>
+              <button class="pill-btn" id="add-goal-btn" type="button">+ Goal</button>
+            </div>
+            <div id="goals-list" class="stack-list"></div>
+          </section>
+
+          <!-- EMIs & Subscriptions -->
+          <section class="surface">
+            <div class="surface-head">
+              <h2>EMIs &amp; subscriptions</h2>
+              <button class="pill-btn" id="add-recurring-btn" type="button">+ Add</button>
+            </div>
+            <div class="recurring-total" id="recurring-total"></div>
+            <div id="recurring-list" class="stack-list"></div>
+          </section>
+
+          <!-- Udhar (Lent & Borrowed) -->
+          <section class="surface">
+            <div class="surface-head">
+              <h2>Udhar (Lent &amp; borrowed)</h2>
+              <button class="pill-btn" id="add-lent-btn" type="button">+ Record</button>
+            </div>
+            <div class="udhar-summary" id="udhar-summary"></div>
+            <div id="lent-list" class="stack-list"></div>
+          </section>
+
+          <!-- Indian FD & Tax Tools -->
+          <section class="surface">
+            <div class="surface-head">
+              <h2>FD &amp; tax estimator</h2>
+            </div>
+            <div class="tool-tabs">
+              <button class="chip is-active" data-tool="fd" type="button">FD Calculator</button>
+              <button class="chip" data-tool="tax" type="button">Tax Regime</button>
+            </div>
+            <div id="tool-fd" class="calc-body">
+              <div class="calc-grid">
+                <label class="field">
+                  <span>Deposit amount</span>
+                  <input type="number" id="fd-principal" value="100000" min="1000" step="1000" />
+                </label>
+                <label class="field">
+                  <span>Interest rate (% p.a.)</span>
+                  <input type="number" id="fd-rate" value="7.1" min="1" max="15" step="0.1" />
+                </label>
+                <label class="field">
+                  <span>Tenure (years)</span>
+                  <input type="number" id="fd-years" value="3" min="0.5" max="20" step="0.5" />
+                </label>
+              </div>
+              <div class="calc-result" id="fd-result"></div>
+            </div>
+            <div id="tool-tax" class="calc-body" hidden>
+              <div class="calc-grid">
+                <label class="field">
+                  <span>Annual income</span>
+                  <input type="number" id="tax-income" value="1200000" min="0" step="25000" />
+                </label>
+                <label class="field">
+                  <span>80C + deductions (Old)</span>
+                  <input type="number" id="tax-deductions" value="200000" min="0" step="10000" />
+                </label>
+              </div>
+              <div class="calc-result" id="tax-result"></div>
+            </div>
+          </section>
+        </div>
+      </section>
+        </div>
+      </div>
+    </main>
+
+    <!-- Mobile Floating Glass Bottom Dock (Symmetric 5 slots — + is DEAD CENTER) -->
+    <nav class="bottom-nav" aria-label="Mobile navigation">
+      <button class="bnav-item is-active" data-tab="home" type="button">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5Z" stroke="currentColor"
+            stroke-width="1.8" stroke-linejoin="round" />
+        </svg>
+        <span>Today</span>
+      </button>
+      <button class="bnav-item" data-tab="history" type="button">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M12 8v4l3 2m6-2a9 9 0 1 1-2.64-6.36L21 8m0-5v5h-5" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span>History</span>
+      </button>
+      <button class="bnav-fab" id="mobile-fab-btn" type="button" aria-label="Add expense">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+        </svg>
+      </button>
+      <button class="bnav-item" data-tab="splits" type="button">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path
+            d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM8 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm8 2c2.76 0 5 1.79 5 4v1h-5m-8-4c-2.76 0-5 1.79-5 4v1h10v-1c0-2.21-2.24-4-5-4Z"
+            stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span>Splits</span>
+      </button>
+      <button class="bnav-item" id="mobile-more-btn" type="button" aria-label="More views">
+        <svg viewBox="0 0 24 24" fill="none">
+          <rect x="4" y="4" width="6.5" height="6.5" rx="2" stroke="currentColor" stroke-width="1.8" />
+          <rect x="13.5" y="4" width="6.5" height="6.5" rx="2" stroke="currentColor" stroke-width="1.8" />
+          <rect x="4" y="13.5" width="6.5" height="6.5" rx="2" stroke="currentColor" stroke-width="1.8" />
+          <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2" stroke="currentColor" stroke-width="1.8" />
+        </svg>
+        <span>More</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Add / Edit Transaction Sheet -->
+  <dialog class="sheet" id="tx-sheet" aria-labelledby="tx-sheet-title">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 id="tx-sheet-title">Add transaction</h2>
+      <button class="icon-btn" data-close-sheet type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+    <form id="tx-form" class="sheet-form">
+      <input type="hidden" id="tx-id" />
+      <div class="segmented" role="group" aria-label="Transaction type">
+        <button type="button" class="seg-btn is-active" data-tx-type="expense">Expense</button>
+        <button type="button" class="seg-btn" data-tx-type="income">Income</button>
+      </div>
+      <div class="amount-field-wrap">
+        <span class="amount-symbol" id="tx-currency-symbol">₹</span>
+        <input id="tx-amount" class="amount-input tabular" type="number" step="0.01" min="0.01" placeholder="0"
+          required />
+      </div>
+      <div class="chip-row" id="quick-presets">
+        <button type="button" class="chip" data-preset="50|Chai & snacks|Food">₹50 Chai</button>
+        <button type="button" class="chip" data-preset="100|Auto / Metro|Travel">₹100 Travel</button>
+        <button type="button" class="chip" data-preset="250|Meal / Food|Food">₹250 Food</button>
+        <button type="button" class="chip" data-preset="500|Fuel|Travel">₹500 Fuel</button>
+      </div>
+      <label class="field">
+        <span>Merchant or note</span>
+        <input id="tx-title" type="text" placeholder="e.g. Swiggy dinner, Metro card, Salary" required />
+      </label>
+      <div class="form-two">
+        <label class="field">
+          <span>Category</span>
+          <select id="tx-category"></select>
+        </label>
+        <label class="field">
+          <span>Payment method</span>
+          <select id="tx-method"></select>
+        </label>
+      </div>
+      <label class="field">
+        <span>Date</span>
+        <input id="tx-date" type="date" required />
+      </label>
+      <div class="sheet-actions tx-sheet-actions">
+        <div class="gooey-delete-slot" id="tx-gooey-delete" hidden></div>
+        <button type="submit" class="btn-primary flex-1" id="tx-save-btn">Save entry</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- SMS / UPI Parser Sheet -->
+  <dialog class="sheet" id="sms-sheet" aria-labelledby="sms-sheet-title">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 id="sms-sheet-title">Parse bank SMS or UPI alert</h2>
+      <button class="icon-btn" data-close-sheet type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+    <div class="sheet-form">
+      <p class="sheet-desc">Runs locally on your device using debit/credit pattern matching. Nothing leaves this phone.
+      </p>
+      <textarea id="sms-input" rows="4"
+        placeholder="Paste an alert, e.g. Rs.450.00 debited from A/c XX1234 via UPI to Zomato on 27-12-26"></textarea>
+      <div class="chip-row">
+        <button class="chip" id="sms-sample-1" type="button">Sample GPay debit</button>
+        <button class="chip" id="sms-sample-2" type="button">Sample salary credit</button>
+      </div>
+      <div id="sms-preview" class="sms-preview" hidden></div>
+      <button class="btn-primary" id="sms-confirm-btn" type="button" disabled>Add parsed transaction</button>
+    </div>
+  </dialog>
+
+  <!-- Voice Input Sheet -->
+  <dialog class="sheet" id="voice-sheet" aria-labelledby="voice-sheet-title">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 id="voice-sheet-title">Voice add</h2>
+      <button class="icon-btn" data-close-sheet type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+    <div class="sheet-form voice-body">
+      <button class="voice-orb" id="voice-mic-btn" type="button" aria-label="Start or stop listening">
+        <svg viewBox="0 0 24 24" fill="none">
+          <rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="2" />
+          <path d="M5 11a7 7 0 0 0 14 0M12 18v3m-3 0h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </button>
+      <div class="voice-status" id="voice-status">Tap mic and speak in English or Hinglish</div>
+      <input id="voice-transcript" type="text" placeholder="e.g. Maine 250 swiggy pe gpay se kharch kiye" />
+      <div class="chip-row centered">
+        <button class="chip" data-voice-sample="Spent 280 on Swiggy via GPay" type="button">"280 Swiggy GPay"</button>
+        <button class="chip" data-voice-sample="Kal 1200 petrol bhara PhonePe se" type="button">"Kal 1200
+          petrol"</button>
+        <button class="chip" data-voice-sample="500 Rahul ne bheja GPay" type="button">"500 Rahul bheja"</button>
+      </div>
+      <div id="voice-preview" class="sms-preview" hidden></div>
+      <div class="sheet-actions">
+        <button class="btn-secondary" id="voice-edit-btn" type="button" disabled>Edit</button>
+        <button class="btn-primary flex-1" id="voice-save-btn" type="button" disabled>Save entry</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Generic Mini Modal Sheet (Group, Split, Goal, Recurring, Lent, Budget) -->
+  <dialog class="sheet" id="dynamic-sheet" aria-labelledby="dynamic-sheet-title">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 id="dynamic-sheet-title">Manage</h2>
+      <button class="icon-btn" data-close-sheet type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+    <div id="dynamic-sheet-body" class="sheet-form"></div>
+  </dialog>
+
+  <!-- Settings Sheet -->
+  <dialog class="sheet" id="settings-sheet" aria-labelledby="settings-sheet-title">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 id="settings-sheet-title">Settings</h2>
+      <button class="icon-btn" data-close-sheet type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+    <div class="sheet-form">
+      <label class="field">
+        <span>Your name</span>
+        <input id="set-name" type="text" placeholder="e.g. Aarav" />
+      </label>
+      <label class="field">
+        <span>Your UPI ID (for split settle messages)</span>
+        <input id="set-upi" type="text" placeholder="e.g. name@okaxis" />
+      </label>
+      <div class="form-two">
+        <label class="field">
+          <span>Monthly budget</span>
+          <input id="set-budget" type="number" min="0" step="500" />
+        </label>
+        <label class="field">
+          <span>Currency</span>
+          <select id="set-currency">
+            <option value="INR">INR (₹)</option>
+            <option value="USD">USD ($)</option>
+            <option value="EUR">EUR (€)</option>
+            <option value="GBP">GBP (£)</option>
+          </select>
+        </label>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-title">Appearance</div>
+          <div class="setting-sub">Choose your preferred look</div>
+        </div>
+        <div class="segmented compact">
+          <button type="button" class="seg-btn" data-set-theme="dark">Dark</button>
+          <button type="button" class="seg-btn" data-set-theme="light">Light</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-title">Privacy blur</div>
+          <div class="setting-sub">Mask balances on screen</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="set-privacy" />
+          <span class="switch-slider"></span>
+        </label>
+      </div>
+      <div class="settings-divider"></div>
+      <div class="auto-capture-block" id="auto-capture-block">
+        <div class="setting-title">Auto-Capture (Android)</div>
+        <div class="setting-sub" id="ac-summary">Auto-add expenses from bank SMS, UPI notifications, or shared payment
+          screenshots.</div>
+        <div class="ac-row">
+          <div>
+            <div class="ac-name">Bank SMS capture</div>
+            <div class="ac-state" id="ac-sms-state">Not granted</div>
+          </div>
+          <div class="ac-controls">
+            <button type="button" class="pill-btn" id="ac-sms-perm-btn">Allow SMS</button>
+            <label class="switch">
+              <input type="checkbox" id="ac-sms-toggle" checked />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+        </div>
+        <div class="ac-row">
+          <div>
+            <div class="ac-name">UPI notifications</div>
+            <div class="ac-state" id="ac-upi-state">Not granted</div>
+          </div>
+          <div class="ac-controls">
+            <button type="button" class="pill-btn" id="ac-upi-perm-btn">Enable access</button>
+            <label class="switch">
+              <input type="checkbox" id="ac-upi-toggle" checked />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+        </div>
+        <div class="ac-row">
+          <div>
+            <div class="ac-name">Daily &amp; EMI alerts</div>
+            <div class="ac-state" id="ac-notif-state">4x/day + 3 days before EMI</div>
+          </div>
+          <div class="ac-controls">
+            <button type="button" class="pill-btn" id="ac-notif-perm-btn">Allow Alerts</button>
+            <button type="button" class="pill-btn" id="ac-notif-test-btn">Test</button>
+            <label class="switch">
+              <input type="checkbox" id="ac-notif-toggle" checked />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+        </div>
+        <div class="ac-tip">Share any GPay, PhonePe, Paytm, or BHIM payment screenshot to <strong>Hisaab</strong> to
+          scan and add it automatically. Add the <strong>Hisaab Calendar</strong> widget from your home screen widgets
+          to see day-wise spend.</div>
+      </div>
+      <div class="settings-divider"></div>
+      <div class="backup-actions">
+        <button class="btn-secondary" id="export-json-btn" type="button">Backup JSON</button>
+        <label class="btn-secondary file-label">
+          <span>Restore JSON</span>
+          <input type="file" id="import-json-input" accept="application/json" hidden />
+        </label>
+      </div>
+      <div class="backup-actions">
+        <button class="btn-secondary" id="load-demo-btn" type="button">Load sample data</button>
+        <div class="gooey-clear-row">
+          <span class="setting-sub">Clear all data</span>
+          <div class="gooey-delete-slot is-compact" id="wipe-gooey-host"></div>
+        </div>
+      </div>
+      <button class="btn-primary" id="save-settings-btn" type="button">Save settings</button>
+    </div>
+  </dialog>
+
+  <!-- Weekly Wrapped Story Modal -->
+  <dialog class="wrapped-dialog" id="wrapped-dialog" aria-label="Weekly Wrapped story">
+    <div class="wrapped-card" id="wrapped-card">
+      <div class="wrapped-bars" id="wrapped-bars"></div>
+      <button class="wrapped-close" id="wrapped-close-btn" type="button" aria-label="Close wrapped">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </button>
+      <div class="wrapped-slide" id="wrapped-slide"></div>
+      <div class="wrapped-nav">
+        <button class="btn-ghost-light" id="wrapped-prev" type="button">Previous</button>
+        <button class="btn-light" id="wrapped-next" type="button">Next</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Expense Calendar Sheet -->
+  <dialog class="sheet calendar-sheet" id="calendar-sheet" aria-labelledby="calendar-sheet-title">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <div class="cal-title-row">
+        <button class="month-btn" id="cal-prev" type="button" aria-label="Previous month">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round" />
+          </svg>
+        </button>
+        <h2 id="calendar-sheet-title">Dec 2026</h2>
+        <button class="month-btn" id="cal-next" type="button" aria-label="Next month">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button class="pill-btn" id="cal-today-btn" type="button" hidden>Today</button>
+        <button class="icon-btn" data-close-sheet type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="sheet-form">
+      <div class="cal-weekdays">
+        <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+      <div class="cal-legend">
+        <span><i class="cal-dot is-goal"></i> Goal target</span>
+        <span><i class="cal-dot is-udhar"></i> Udhar due</span>
+        <span><i class="cal-dot is-emi"></i> EMI / Bill</span>
+      </div>
+      <div class="cal-day-detail">
+        <div class="surface-head" style="margin-bottom:8px">
+          <h3 id="cal-selected-label">Today</h3>
+          <button class="pill-btn" id="cal-add-btn" type="button">+ Add entry</button>
+        </div>
+        <div id="cal-milestones" class="stack-list" style="margin-bottom:10px"></div>
+        <div id="cal-day-list"></div>
+      </div>
+      <div class="ac-tip">Home-screen widget available: Long-press home screen &rarr; <strong>Widgets</strong> &rarr;
+        <strong>Hisaab Calendar</strong> for live day-wise expenses.
+      </div>
+    </div>
+  </dialog>
+
+  <!-- More Navigation Sheet (Mobile) -->
+  <dialog class="sheet" id="more-sheet" aria-labelledby="more-sheet-title">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 id="more-sheet-title">Explore Hisaab</h2>
+      <button class="icon-btn" data-close-sheet type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+    <div class="more-grid">
+      <button class="more-tile" data-more-go="insights" type="button">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M4 19h16M7 16v-5m5 5V6m5 10v-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        </svg>
+        <strong>Insights</strong>
+        <span>Waffle grid &amp; Ask</span>
+      </button>
+      <button class="more-tile" data-more-go="money" type="button">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" stroke="currentColor"
+            stroke-width="1.8" />
+          <path d="M16 12h2m-1-2v4M3 9h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        </svg>
+        <strong>Money</strong>
+        <span>Goals, EMIs &amp; Tax</span>
+      </button>
+      <button class="more-tile" data-more-go="calendar" type="button">
+        <svg viewBox="0 0 24 24" fill="none">
+          <rect x="3" y="5" width="18" height="16" rx="3" stroke="currentColor" stroke-width="1.8" />
+          <path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        </svg>
+        <strong>Calendar</strong>
+        <span>Day-wise spending</span>
+      </button>
+      <button class="more-tile" data-more-go="wrapped" type="button">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M5 3v4M3 5h4M19 17v4m-2-2h4M14 4l1.2 3.8L19 9l-3.8 1.2L14 14l-1.2-3.8L9 9l3.8-1.2L14 4Z"
+            stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+        </svg>
+        <strong>Wrapped</strong>
+        <span>7-day story recap</span>
+      </button>
+      <button class="more-tile" data-more-go="sms" type="button">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4V6Z" stroke="currentColor"
+            stroke-width="1.8" stroke-linejoin="round" />
+        </svg>
+        <strong>SMS Parser</strong>
+        <span>Paste bank alert</span>
+      </button>
+      <button class="more-tile" data-more-go="settings" type="button">
+        <svg viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8" />
+          <path
+            d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.09a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"
+            stroke="currentColor" stroke-width="1.6" />
+        </svg>
+        <strong>Settings</strong>
+        <span>Alerts &amp; backup</span>
+      </button>
+    </div>
+  </dialog>
+
+  <!-- Toast Container -->
+  <div class="toast-host" id="toast-host" aria-live="polite"></div>
+
+  <script src="gooey-ui.js"></script>
+  <script src="script.js"></script>
+</body>
+
+</html>

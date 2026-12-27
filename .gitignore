@@ -1,0 +1,27 @@
+# Binaries & APKs (distribute APKs via GitHub Releases instead)
+*.apk
+*.aab
+*.idsig
+*.keystore
+*.jks
+
+# Screen recordings / local media
+*.mp4
+*.mov
+*.mkv
+
+# Android / Gradle build outputs
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/src/main/assets/www/
+android/captures/
+
+# Tooling caches & OS junk
+.impeccable/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+node_modules/

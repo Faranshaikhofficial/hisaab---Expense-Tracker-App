@@ -1,0 +1,42 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.faran.expensetracker'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "com.faran.expensetracker"
+        minSdk 24
+        targetSdk 36
+        versionCode 8
+        versionName "1.7.0"
+    }
+
+    buildTypes {
+        debug {
+            minifyEnabled false
+        }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+
+    packaging {
+        resources {
+            excludes += '/META-INF/{AL2.0,LGPL2.1}'
+        }
+    }
+}
+
+dependencies {
+    // Bundled on-device Google ML Kit OCR (works 100% offline for payment screenshots)
+    implementation 'com.google.mlkit:text-recognition:16.0.1'
+}
