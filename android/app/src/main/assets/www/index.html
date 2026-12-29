@@ -414,6 +414,32 @@
             <div id="lent-list" class="stack-list"></div>
           </section>
 
+          <!-- Unique Feature: Impulse Guard (48h Cool-Off Purchase Advisor) -->
+          <section class="surface" id="impulse-section">
+            <div class="surface-head">
+              <h2>Impulse Guard</h2>
+              <span class="plan-badge is-good tabular sensitive" id="impulse-saved-badge">Saved ₹0</span>
+            </div>
+            <div class="muted-meta" style="margin-bottom:10px">Thinking of buying something? Check its real impact on your budget, goals &amp; work hours before you spend.</div>
+            <div class="calc-grid">
+              <label class="field">
+                <span>Item name</span>
+                <input type="text" id="imp-name" placeholder="e.g. Sneakers, Earbuds" />
+              </label>
+              <label class="field">
+                <span>Price</span>
+                <input type="number" id="imp-price" min="1" step="10" placeholder="e.g. 3500" />
+              </label>
+            </div>
+            <div id="imp-analysis" class="impulse-analysis" hidden></div>
+            <div class="item-actions" id="imp-actions" hidden>
+              <button type="button" class="btn-primary flex-1" id="imp-cooloff-btn">48h Cool-off</button>
+              <button type="button" class="pill-btn" id="imp-skip-btn">Skip &amp; Save</button>
+              <button type="button" class="pill-btn" id="imp-buy-btn">Buy &amp; log</button>
+            </div>
+            <div id="impulse-list" class="stack-list" style="margin-top:12px"></div>
+          </section>
+
           <!-- Indian FD & Tax Tools -->
           <section class="surface">
             <div class="surface-head">
@@ -870,6 +896,14 @@
         </svg>
         <strong>SMS Parser</strong>
         <span>Paste bank alert</span>
+      </button>
+      <button class="more-tile" data-more-go="impulse" type="button">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+          <path d="M12 8v4l2.5 1.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        </svg>
+        <strong>Impulse Guard</strong>
+        <span>48h cool-off check</span>
       </button>
       <button class="more-tile" data-more-go="settings" type="button">
         <svg viewBox="0 0 24 24" fill="none">

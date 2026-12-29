@@ -1,8 +1,8 @@
 # Hisaab — Know Your Money (Android)
 
-[![Download APK](https://img.shields.io/badge/Download_APK-Hisaab_v1.9.1_(44.7_MB)-09090B?style=for-the-badge&logo=android&logoColor=34D399)](https://github.com/Faranshaikhofficial/hisaab---Expense-Tracker-App/raw/main/Hisaab.apk)
+[![Download APK](https://img.shields.io/badge/Download_APK-Hisaab_v2.0.0_(44.7_MB)-09090B?style=for-the-badge&logo=android&logoColor=34D399)](https://github.com/Faranshaikhofficial/hisaab---Expense-Tracker-App/raw/main/Hisaab.apk)
 
-**[Download APK Here (Hisaab.apk — v1.9.1)](https://github.com/Faranshaikhofficial/hisaab---Expense-Tracker-App/raw/main/Hisaab.apk)**
+**[Download APK Here (Hisaab.apk — v2.0.0)](https://github.com/Faranshaikhofficial/hisaab---Expense-Tracker-App/raw/main/Hisaab.apk)**
 
 Local-first Android expense tracker with a monochrome zinc-silver liquid-glass UI (`GradientWaves` + `GooeyDeleteConfirm`).
 
@@ -28,8 +28,9 @@ Local-first Android expense tracker with a monochrome zinc-silver liquid-glass U
 - **Screenshot Share OCR** — share any UPI payment screenshot to **Hisaab** to auto-scan and add it offline using bundled **Google ML Kit Text Recognition**
 - **Hinglish + English Voice Add** — native Android mic (`RecognizerIntent`) with live preview & 1-tap save
 - **Interactive Expense Calendar + Home-Screen Widget** (`CalendarWidgetProvider`) — day-wise spend heatmap + dots for **Goals** (green), **Udhar return dates** (amber), and **EMIs** (blue)
-- **Auto Saving Plans** — daily, weekly, and monthly saving targets computed from deadline and surplus
-- **Udhar Tracker** — quick return timelines (`1 Week` – `6 Months`), overdue countdown badges, and 1-tap WhatsApp reminder copy
+- **Impulse Guard (48h Cool-Off Purchase Advisor)** — check any tempted purchase against your live budget, work-hour cost, and active goal delay before buying; start a 48h timer or tap **Skip & Save** to track money saved
+- **Udhar Tracker (with Partial Payments)** — quick return timelines (`1 Week` – `6 Months`), partial custom payment recording + updated return date + payment history, overdue badges, and 1-tap WhatsApp reminder copy
+- **Savings Goals & Auto Saving Plans** — daily, weekly, and monthly saving targets computed automatically, custom deposits/withdrawals, and full goal history
 - **4× Daily Check-in & 3-Day-Before EMI/Udhar Notifications** (`NotificationScheduler` + `ReminderReceiver`)
 - **Export & Backup** — CSV export and full JSON backup/restore to phone storage
 

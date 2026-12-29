@@ -15,6 +15,8 @@
     user: "@User",
     upi: "@UserUpiId",
     currency: "@Currency",
+    impulses: "@ImpulseGuardItems",
+    impulseSaved: "@ImpulseSavedTotal",
   };
 
   const CATEGORIES = {
@@ -88,6 +90,13 @@
     if (days <= 3) return { label: `Due in ${days}d`, cls: "is-soon", days };
     if (days >= 45) return { label: `Due in ~${Math.round(days / 30)} mo`, cls: "is-ok", days };
     return { label: `Due in ${days}d`, cls: "is-ok", days };
+  }
+  const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+  function udharRemaining(l) {
+    if (!l || l.settled) return 0;
+    const total = Math.max(0, Number(l.amount) || 0);
+    const paid = Math.max(0, Number(l.paidAmount) || 0);
+    return Math.max(0, round2(total - paid));
   }
   const escapeHtml = (str) => String(str ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -166,6 +175,8 @@
     goals: readStore(KEYS.goals, null),
     recurring: readStore(KEYS.recurring, null),
     lent: readStore(KEYS.lent, null),
+    impulses: readStore(KEYS.impulses, []),
+    impulseSaved: Number(readStore(KEYS.impulseSaved, 0)) || 0,
     theme: readStore(KEYS.theme, "dark"),
     privacy: Boolean(readStore(KEYS.privacy, false)),
     user: readStore(KEYS.user, "Personal"),
@@ -197,6 +208,8 @@
     state.goals = state.goals || [];
     state.recurring = state.recurring || [];
     state.lent = state.lent || [];
+    state.impulses = Array.isArray(state.impulses) ? state.impulses : [];
+    state.impulseSaved = Number(state.impulseSaved) || 0;
   }
   state.activeGroupId = state.groups[0]?.id || null;
 
@@ -208,6 +221,8 @@
     writeStore(KEYS.goals, state.goals);
     writeStore(KEYS.recurring, state.recurring);
     writeStore(KEYS.lent, state.lent);
+    writeStore(KEYS.impulses, state.impulses);
+    writeStore(KEYS.impulseSaved, state.impulseSaved);
     writeStore(KEYS.theme, state.theme);
     writeStore(KEYS.privacy, state.privacy);
     writeStore(KEYS.user, state.user);
@@ -271,6 +286,8 @@
   let wipeGooey = null;
   let calSelectedDate = isoDay();
   let pendingVoiceTx = null;
+  const openGoalHistory = new Set();
+  const openUdharHistory = new Set();
 
   function syncAndroidBridges() {
     if (!window.AndroidBridge) return;
@@ -278,7 +295,13 @@
       try { window.AndroidBridge.syncEmisData(JSON.stringify(state.recurring || [])); } catch { }
     }
     if (typeof window.AndroidBridge.syncPlanningData === "function") {
-      try { window.AndroidBridge.syncPlanningData(JSON.stringify(state.goals || []), JSON.stringify(state.lent || [])); } catch { }
+      try {
+        const lentForNative = (state.lent || []).map((l) => ({
+          ...l,
+          amount: l.settled ? 0 : udharRemaining(l),
+        }));
+        window.AndroidBridge.syncPlanningData(JSON.stringify(state.goals || []), JSON.stringify(lentForNative));
+      } catch { }
     }
     if (typeof window.AndroidBridge.syncCalendarWidget === "function") {
       try {
@@ -520,36 +543,77 @@
     );
   }
 
-  // SPLITS
+  // SPLITS — exact paise math; settlements never inflate tripTotal, paid, or share
+  function isSettlementEntry(entry) {
+    return Boolean(entry && (entry.isSettlement || /^Settlement\s*\(/i.test(entry.title || "")));
+  }
+
   function computeGroupBalances(group) {
-    const net = {};
-    const paid = {};
-    const share = {};
-    group.members.forEach((m) => {
-      net[m] = 0;
-      paid[m] = 0;
-      share[m] = 0;
-    });
+    const netPaise = {};
+    const paidPaise = {};
+    const sharePaise = {};
+    let tripTotalPaise = 0;
+
+    const ensureMember = (m) => {
+      if (netPaise[m] === undefined) {
+        netPaise[m] = 0;
+        paidPaise[m] = 0;
+        sharePaise[m] = 0;
+      }
+    };
+    group.members.forEach(ensureMember);
+
     const exps = state.splits.filter((s) => s.groupId === group.id);
     exps.forEach((e) => {
-      const membersInBill = Array.isArray(e.participants) && e.participants.length ? e.participants : group.members;
-      const perPerson = e.amount / Math.max(1, membersInBill.length);
-      if (net[e.paidBy] === undefined) { net[e.paidBy] = 0; paid[e.paidBy] = 0; share[e.paidBy] = 0; }
-      net[e.paidBy] += e.amount;
-      paid[e.paidBy] += e.amount;
+      const amountPaise = Math.max(0, Math.round((Number(e.amount) || 0) * 100));
+      if (!amountPaise) return;
+      const membersInBill = Array.isArray(e.participants) && e.participants.length
+        ? e.participants
+        : group.members;
+      ensureMember(e.paidBy);
+      membersInBill.forEach(ensureMember);
+
+      if (isSettlementEntry(e)) {
+        // Transfer between members: adjusts net only, never trip spend/paid/share
+        const receiver = membersInBill[0];
+        if (receiver && receiver !== e.paidBy) {
+          netPaise[e.paidBy] += amountPaise;
+          netPaise[receiver] -= amountPaise;
+        }
+        return;
+      }
+
+      tripTotalPaise += amountPaise;
+      paidPaise[e.paidBy] += amountPaise;
+      netPaise[e.paidBy] += amountPaise;
+
+      const count = Math.max(1, membersInBill.length);
+      const baseShare = Math.floor(amountPaise / count);
+      let rem = amountPaise - baseShare * count;
       membersInBill.forEach((p) => {
-        if (net[p] === undefined) { net[p] = 0; paid[p] = 0; share[p] = 0; }
-        net[p] -= perPerson;
-        share[p] += perPerson;
+        const extra = rem > 0 ? 1 : 0;
+        if (rem > 0) rem--;
+        const s = baseShare + extra;
+        sharePaise[p] += s;
+        netPaise[p] -= s;
       });
     });
 
-    // Greedy settlement pairs
+    const net = {};
+    const paid = {};
+    const share = {};
+    Object.keys(netPaise).forEach((m) => {
+      net[m] = netPaise[m] / 100;
+      paid[m] = paidPaise[m] / 100;
+      share[m] = sharePaise[m] / 100;
+    });
+
+    // Greedy settlement pairs in integer paise (zero rounding drift)
     const debtors = [];
     const creditors = [];
-    Object.entries(net).forEach(([person, bal]) => {
-      if (bal < -0.5) debtors.push({ person, amt: -bal });
-      else if (bal > 0.5) creditors.push({ person, amt: bal });
+    Object.entries(netPaise).forEach(([person, bal]) => {
+      if (bal < -1) debtors.push({ person, amt: -bal });
+      else if (bal > 1) creditors.push({ person, amt: bal });
     });
     debtors.sort((a, b) => b.amt - a.amt);
     creditors.sort((a, b) => b.amt - a.amt);
@@ -558,13 +622,29 @@
     let j = 0;
     while (i < debtors.length && j < creditors.length) {
       const pay = Math.min(debtors[i].amt, creditors[j].amt);
-      settlements.push({ from: debtors[i].person, to: creditors[j].person, amount: Math.round(pay) });
+      if (pay > 1) {
+        settlements.push({ from: debtors[i].person, to: creditors[j].person, amount: round2(pay / 100) });
+      }
       debtors[i].amt -= pay;
       creditors[j].amt -= pay;
-      if (debtors[i].amt < 0.5) i++;
-      if (creditors[j].amt < 0.5) j++;
+      if (debtors[i].amt <= 1) i++;
+      if (creditors[j].amt <= 1) j++;
     }
-    return { net, paid, share, settlements, exps };
+    return {
+      net,
+      paid,
+      share,
+      tripTotal: round2(tripTotalPaise / 100),
+      settlements,
+      exps,
+      billCount: exps.filter((e) => !isSettlementEntry(e)).length,
+    };
+  }
+
+  function fmtSplitMoney(amount) {
+    const val = Math.abs(Number(amount) || 0);
+    const hasPaise = Math.abs(val - Math.round(val)) >= 0.01;
+    return fmtMoney(val, hasPaise ? 2 : 0);
   }
 
   function renderSplits() {
@@ -574,10 +654,10 @@
 
     const listHtml = state.groups
       .map((g) => {
-        const { net, settlements } = computeGroupBalances(g);
+        const { net, tripTotal, settlements } = computeGroupBalances(g);
         const myBal = net["You"] || 0;
-        if (myBal > 0.5) totalOwed += myBal;
-        if (myBal < -0.5) totalOwe += -myBal;
+        if (myBal > 0.01) totalOwed += myBal;
+        if (myBal < -0.01) totalOwe += -myBal;
 
         const mySettles = settlements.filter((s) => s.from === "You" || s.to === "You");
         mySettles.forEach((s) => {
@@ -585,12 +665,12 @@
         });
 
         const active = g.id === state.activeGroupId;
-        const caption = Math.abs(myBal) < 1 ? "Status" : myBal > 0 ? "You get" : "You owe";
-        const valText = Math.abs(myBal) < 1 ? "Settled" : fmtMoney(Math.abs(myBal));
-        const cls = Math.abs(myBal) < 1 ? "" : myBal > 0 ? "is-income" : "is-expense";
+        const caption = Math.abs(myBal) < 0.02 ? "Status" : myBal > 0 ? "You get" : "You owe";
+        const valText = Math.abs(myBal) < 0.02 ? "Settled" : fmtSplitMoney(Math.abs(myBal));
+        const cls = Math.abs(myBal) < 0.02 ? "" : myBal > 0 ? "is-income" : "is-expense";
 
         const subHint = mySettles.length
-          ? mySettles.slice(0, 2).map((s) => s.from === "You" ? `Pay ${escapeHtml(s.to)} ${fmtMoney(s.amount)}` : `${escapeHtml(s.from)} pays you ${fmtMoney(s.amount)}`).join(" · ")
+          ? mySettles.slice(0, 2).map((s) => s.from === "You" ? `Pay ${escapeHtml(s.to)} ${fmtSplitMoney(s.amount)}` : `${escapeHtml(s.from)} pays you ${fmtSplitMoney(s.amount)}`).join(" · ")
           : "All clear for you";
 
         return `
@@ -598,6 +678,7 @@
             <span style="min-width:0">
               <div class="group-name">${escapeHtml(g.name)}</div>
               <div class="group-members">${escapeHtml(g.members.join(", "))}</div>
+              <div class="trip-total-pill sensitive">Trip total: ${fmtSplitMoney(tripTotal)}</div>
               <div class="group-sub-you ${cls}">${subHint}</div>
             </span>
             <span class="group-net-wrap">
@@ -609,12 +690,12 @@
       })
       .join("");
 
-    document.getElementById("split-total-owed").textContent = fmtMoney(totalOwed);
-    document.getElementById("split-total-owe").textContent = fmtMoney(totalOwe);
-    const netAll = totalOwed - totalOwe;
+    document.getElementById("split-total-owed").textContent = fmtSplitMoney(totalOwed);
+    document.getElementById("split-total-owe").textContent = fmtSplitMoney(totalOwe);
+    const netAll = round2(totalOwed - totalOwe);
     const netEl = document.getElementById("split-total-net");
-    netEl.textContent = `${netAll >= 0 ? "+" : "-"}${fmtMoney(netAll)}`;
-    netEl.className = `split-stat-value tabular sensitive ${netAll > 0 ? "is-income" : netAll < 0 ? "is-expense" : ""}`;
+    netEl.textContent = `${netAll >= 0 ? "+" : "-"}${fmtSplitMoney(netAll)}`;
+    netEl.className = `split-stat-value tabular sensitive ${netAll > 0.01 ? "is-income" : netAll < -0.01 ? "is-expense" : ""}`;
 
     // Cross-group personal summary: who YOU need to pay & who owes YOU
     const youCard = document.getElementById("split-you-summary");
@@ -629,7 +710,7 @@
               const iOwe = s.from === "You";
               return `<div class="split-you-row ${iOwe ? "is-owe" : "is-get"}">
                 <span>${iOwe ? `<strong>You pay ${escapeHtml(s.to)}</strong>` : `<strong>${escapeHtml(s.from)} owes you</strong>`} · <span class="muted-meta">${escapeHtml(s.groupName)}</span></span>
-                <strong class="tabular sensitive ${iOwe ? "is-expense" : "is-income"}">${fmtMoney(s.amount)}</strong>
+                <strong class="tabular sensitive ${iOwe ? "is-expense" : "is-income"}">${fmtSplitMoney(s.amount)}</strong>
               </div>`;
             }).join("")}
           </div>
@@ -645,25 +726,26 @@
     const detail = document.getElementById("active-group-detail");
     if (!activeGroup) {
       document.getElementById("active-group-title").textContent = "Balances & expenses";
-      detail.innerHTML = `<div class="empty-state"><strong>Select or create a group</strong>Your personal balance, who to pay, and bills appear here.</div>`;
+      detail.innerHTML = `<div class="empty-state"><strong>Select or create a group</strong>Your trip total, personal balance, who to pay, and bills appear here.</div>`;
       return;
     }
 
     state.activeGroupId = activeGroup.id;
     document.getElementById("active-group-title").textContent = activeGroup.name;
-    const { net, paid, share, settlements, exps } = computeGroupBalances(activeGroup);
+    const { net, paid, share, tripTotal, settlements, exps, billCount } = computeGroupBalances(activeGroup);
 
     const myPaid = paid["You"] || 0;
     const myShare = share["You"] || 0;
     const myNet = net["You"] || 0;
-    const myNetLabel = Math.abs(myNet) < 1 ? "Settled" : myNet > 0 ? `+${fmtMoney(myNet)}` : `-${fmtMoney(-myNet)}`;
-    const myNetCls = Math.abs(myNet) < 1 ? "" : myNet > 0 ? "is-income" : "is-expense";
-    const myNetCap = Math.abs(myNet) < 1 ? "Your status" : myNet > 0 ? "You get back" : "You owe";
+    const myNetLabel = Math.abs(myNet) < 0.02 ? "Settled" : myNet > 0 ? `+${fmtSplitMoney(myNet)}` : `-${fmtSplitMoney(-myNet)}`;
+    const myNetCls = Math.abs(myNet) < 0.02 ? "" : myNet > 0 ? "is-income" : "is-expense";
+    const myNetCap = Math.abs(myNet) < 0.02 ? "Your status" : myNet > 0 ? "You get back" : "You owe";
 
     const myStripHtml = `
-      <div class="my-group-strip">
-        <div class="my-group-cell"><span>You paid</span><strong class="sensitive">${fmtMoney(myPaid)}</strong></div>
-        <div class="my-group-cell"><span>Your share</span><strong class="sensitive">${fmtMoney(myShare)}</strong></div>
+      <div class="my-group-strip is-four">
+        <div class="my-group-cell"><span>Trip total</span><strong class="sensitive">${fmtSplitMoney(tripTotal)}</strong></div>
+        <div class="my-group-cell"><span>You paid</span><strong class="sensitive">${fmtSplitMoney(myPaid)}</strong></div>
+        <div class="my-group-cell"><span>Your share</span><strong class="sensitive">${fmtSplitMoney(myShare)}</strong></div>
         <div class="my-group-cell"><span>${myNetCap}</span><strong class="sensitive ${myNetCls}">${myNetLabel}</strong></div>
       </div>
     `;
@@ -677,10 +759,10 @@
           const iOwe = s.from === "You";
           return `<div class="settlement-row ${iOwe ? "is-you-owe" : "is-you-get"}">
             <span>${iOwe ? `<strong>You</strong> pay <strong>${escapeHtml(s.to)}</strong>` : `<strong>${escapeHtml(s.from)}</strong> pays <strong>You</strong>`}</span>
-            <div style="display:flex;align-items:center;gap:8px">
-              <strong class="tabular sensitive ${iOwe ? "is-expense" : "is-income"}">${fmtMoney(s.amount)}</strong>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+              <strong class="tabular sensitive ${iOwe ? "is-expense" : "is-income"}">${fmtSplitMoney(s.amount)}</strong>
               ${iOwe ? "" : `<button class="pill-btn" data-remind-split="${escapeHtml(activeGroup.name)}|${escapeHtml(s.from)}|${s.amount}" type="button">Remind</button>`}
-              <button class="pill-btn" data-settle-pair="${escapeHtml(activeGroup.id)}|${escapeHtml(s.from)}|${escapeHtml(s.to)}|${s.amount}" type="button">${iOwe ? "Mark paid" : "Settled"}</button>
+              <button class="pill-btn" data-partial-settle="${escapeHtml(activeGroup.id)}|${escapeHtml(s.from)}|${escapeHtml(s.to)}|${s.amount}" type="button">Settle</button>
             </div>
           </div>`;
         }).join("")}</div>`
@@ -691,8 +773,8 @@
           <div class="settlement-row">
             <span><strong>${escapeHtml(s.from)}</strong> pays <strong>${escapeHtml(s.to)}</strong></span>
             <div style="display:flex;align-items:center;gap:8px">
-              <strong class="tabular sensitive">${fmtMoney(s.amount)}</strong>
-              <button class="pill-btn" data-settle-pair="${escapeHtml(activeGroup.id)}|${escapeHtml(s.from)}|${escapeHtml(s.to)}|${s.amount}" type="button">Settle</button>
+              <strong class="tabular sensitive">${fmtSplitMoney(s.amount)}</strong>
+              <button class="pill-btn" data-partial-settle="${escapeHtml(activeGroup.id)}|${escapeHtml(s.from)}|${escapeHtml(s.to)}|${s.amount}" type="button">Settle</button>
             </div>
           </div>
         `).join("")}</div>`
@@ -707,12 +789,12 @@
           const mb = net[m] || 0;
           const mp = paid[m] || 0;
           const ms = share[m] || 0;
-          const mCls = Math.abs(mb) < 1 ? "" : mb > 0 ? "is-income" : "is-expense";
-          const mLbl = Math.abs(mb) < 1 ? "Settled" : mb > 0 ? `Gets ${fmtMoney(mb)}` : `Owes ${fmtMoney(-mb)}`;
+          const mCls = Math.abs(mb) < 0.02 ? "" : mb > 0 ? "is-income" : "is-expense";
+          const mLbl = Math.abs(mb) < 0.02 ? "Settled" : mb > 0 ? `Gets ${fmtSplitMoney(mb)}` : `Owes ${fmtSplitMoney(-mb)}`;
           return `<div class="member-bal-row ${m === "You" ? "is-me" : ""}">
             <div>
               <strong>${escapeHtml(m)}</strong>
-              <div class="member-bal-sub sensitive">Paid ${fmtMoney(mp)} · Share ${fmtMoney(ms)}</div>
+              <div class="member-bal-sub sensitive">Paid ${fmtSplitMoney(mp)} · Share ${fmtSplitMoney(ms)}</div>
             </div>
             <strong class="tabular sensitive ${mCls}">${mLbl}</strong>
           </div>`;
@@ -721,30 +803,31 @@
     `;
 
     const expHtml = exps.length
-      ? `<div class="split-section-label">Expenses (${exps.length})</div>` + [...exps]
+      ? `<div class="split-section-label">Bills (${billCount}) &amp; activity (${exps.length})</div>` + [...exps]
           .sort((a, b) => b.date.localeCompare(a.date))
           .map((e) => {
             const parts = Array.isArray(e.participants) && e.participants.length ? e.participants : activeGroup.members;
+            const settledRow = isSettlementEntry(e);
             const each = e.amount / Math.max(1, parts.length);
             const inBill = parts.includes("You");
             let youTag = "";
-            if (e.title.startsWith("Settlement (")) {
-              youTag = "";
+            if (settledRow) {
+              youTag = `<div class="split-exp-tag sensitive">Settlement transfer · excluded from trip total</div>`;
             } else if (e.paidBy === "You") {
               const youGet = inBill ? e.amount - each : e.amount;
-              youTag = `<div class="split-exp-tag is-income sensitive">You get ${fmtMoney(youGet)} back</div>`;
+              youTag = `<div class="split-exp-tag is-income sensitive">You get ${fmtSplitMoney(youGet)} back</div>`;
             } else if (inBill) {
-              youTag = `<div class="split-exp-tag is-expense sensitive">Your share: ${fmtMoney(each)} (owe ${escapeHtml(e.paidBy)})</div>`;
+              youTag = `<div class="split-exp-tag is-expense sensitive">Your share: ${fmtSplitMoney(each)} (owe ${escapeHtml(e.paidBy)})</div>`;
             }
             return `
               <div class="split-exp-item">
                 <div style="min-width:0">
                   <strong>${escapeHtml(e.title)}</strong>
-                  <div class="split-exp-sub">Paid by <strong>${escapeHtml(e.paidBy)}</strong> · Split ${parts.length} way${parts.length === 1 ? "" : "s"} · ${escapeHtml(fmtDayHeading(e.date))}</div>
+                  <div class="split-exp-sub">${settledRow ? `From <strong>${escapeHtml(e.paidBy)}</strong> to <strong>${escapeHtml(parts[0] || "")}</strong>` : `Paid by <strong>${escapeHtml(e.paidBy)}</strong> · Split ${parts.length} way${parts.length === 1 ? "" : "s"}`} · ${escapeHtml(fmtDayHeading(e.date))}</div>
                   ${youTag}
                 </div>
                 <div style="display:flex;align-items:center;gap:10px;flex-shrink:0">
-                  <strong class="tabular sensitive">${fmtMoney(e.amount)}</strong>
+                  <strong class="tabular sensitive">${fmtSplitMoney(e.amount)}</strong>
                   <button class="text-action is-danger" data-del-split="${escapeHtml(e.id)}" type="button">Remove</button>
                 </div>
               </div>
@@ -863,8 +946,8 @@
 
     // Udhar / Goal / EMI queries
     if (q.includes("udhar") || q.includes("lent") || q.includes("borrow") || q.includes("owe")) {
-      const toRecv = state.lent.filter((l) => !l.settled && l.direction === "lent").reduce((s, l) => s + l.amount, 0);
-      const toPay = state.lent.filter((l) => !l.settled && l.direction === "borrowed").reduce((s, l) => s + l.amount, 0);
+      const toRecv = state.lent.filter((l) => !l.settled && l.direction === "lent").reduce((s, l) => s + udharRemaining(l), 0);
+      const toPay = state.lent.filter((l) => !l.settled && l.direction === "borrowed").reduce((s, l) => s + udharRemaining(l), 0);
       return `Pending udhar — To receive: ${fmtMoney(toRecv)}, To return: ${fmtMoney(toPay)}.`;
     }
     if (q.includes("goal") || q.includes("saving plan")) {
@@ -967,15 +1050,141 @@
     };
   }
 
+  // UNIQUE FEATURE: Impulse Guard — 48h Cool-Off Purchase Reality Check
+  function computeImpulseRealityCheck(price) {
+    const p = Math.max(0, Number(price) || 0);
+    const items = monthTx();
+    const spent = items.filter((t) => t.type === "expense").reduce((s, t) => s + t.amount, 0);
+    const income = items.filter((t) => t.type === "income").reduce((s, t) => s + t.amount, 0);
+    const leftBudget = Math.max(0, state.budget - spent);
+    const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    const daysLeft = Math.max(1, daysInMonth - now.getDate() + 1);
+    const safeDaily = leftBudget > 0 ? leftBudget / daysLeft : 0;
+    const budgetPct = leftBudget > 0 ? Math.round((p / leftBudget) * 100) : 999;
+    const safeDaysCost = safeDaily > 0 ? (p / safeDaily).toFixed(1) : "∞";
+
+    // Work-hour cost based on monthly income (160 hrs/mo), fallback ₹250/hr
+    const hourlyRate = income > 0 ? Math.max(50, income / 160) : 250;
+    const workHours = p / hourlyRate;
+    const workLabel = workHours >= 8 ? `${(workHours / 8).toFixed(1)} work days` : `${workHours.toFixed(1)} work hrs`;
+
+    // Active goal impact
+    const activeGoal = state.goals.find((g) => (g.saved || 0) < (g.target || 0));
+    let goalImpact = "No active goal";
+    if (activeGoal) {
+      const plan = computeGoalPlan(activeGoal);
+      if (plan.perDay > 0) {
+        const delayDays = Math.max(1, Math.round(p / plan.perDay));
+        goalImpact = `+${delayDays}d on ${activeGoal.name}`;
+      }
+    }
+
+    const daily30 = Math.ceil(p / 30);
+    let verdict = "Fits budget";
+    let verdictCls = "is-good";
+    let tip = `This takes ${budgetPct}% of your remaining budget. Still worth waiting 48h?`;
+    if (budgetPct > 50 || leftBudget < p) {
+      verdict = "Wait 48h";
+      verdictCls = "is-tight";
+      tip = leftBudget < p
+        ? `Exceeds remaining budget by ${fmtMoney(p - leftBudget)}. Cool off before buying.`
+        : `Uses ${budgetPct}% of your remaining month budget. Try saving ${fmtMoney(daily30)}/day for 30 days instead.`;
+    } else if (budgetPct >= 20) {
+      verdict = "Think twice";
+      verdictCls = "is-warn";
+      tip = `Eats ${safeDaysCost} days of your safe daily spend. A 48h pause filters out impulse buys.`;
+    }
+
+    return { verdict, verdictCls, tip, budgetPct, safeDaysCost, workLabel, goalImpact, daily30 };
+  }
+
+  function formatCoolOffLeft(unlockAt) {
+    const ms = unlockAt - Date.now();
+    if (ms <= 0) return { ready: true, label: "48h complete — still want it?" };
+    const hrs = Math.floor(ms / 3600000);
+    const mins = Math.max(1, Math.floor((ms % 3600000) / 60000));
+    return { ready: false, label: `Cool-off: ${hrs}h ${mins}m left` };
+  }
+
+  function renderImpulseGuard() {
+    const badge = document.getElementById("impulse-saved-badge");
+    if (badge) badge.textContent = `Saved ${fmtMoney(state.impulseSaved || 0)}`;
+
+    const nameEl = document.getElementById("imp-name");
+    const priceEl = document.getElementById("imp-price");
+    const analysisEl = document.getElementById("imp-analysis");
+    const actionsEl = document.getElementById("imp-actions");
+    const listEl = document.getElementById("impulse-list");
+    if (!analysisEl || !actionsEl || !listEl) return;
+
+    const price = Number(priceEl?.value) || 0;
+    const itemName = (nameEl?.value || "").trim() || "This item";
+    if (price > 0) {
+      const r = computeImpulseRealityCheck(price);
+      analysisEl.hidden = false;
+      actionsEl.hidden = false;
+      analysisEl.innerHTML = `
+        <div class="impulse-verdict">
+          <strong>${escapeHtml(itemName)} · ${fmtMoney(price)}</strong>
+          <span class="plan-badge ${r.verdictCls}">${escapeHtml(r.verdict)}</span>
+        </div>
+        <div class="muted-meta">${escapeHtml(r.tip)}</div>
+        <div class="impulse-grid">
+          <div class="impulse-metric"><span>Work cost</span><strong class="sensitive">${escapeHtml(r.workLabel)}</strong></div>
+          <div class="impulse-metric"><span>Daily spend eq.</span><strong class="sensitive">${escapeHtml(r.safeDaysCost)} days</strong></div>
+          <div class="impulse-metric"><span>Goal delay</span><strong>${escapeHtml(r.goalImpact)}</strong></div>
+          <div class="impulse-metric"><span>30-day save plan</span><strong class="sensitive">${fmtMoney(r.daily30)}/day</strong></div>
+        </div>
+      `;
+    } else {
+      analysisEl.hidden = true;
+      actionsEl.hidden = true;
+    }
+
+    const items = state.impulses || [];
+    listEl.innerHTML = items.length
+      ? items
+        .map((it) => {
+          const cf = formatCoolOffLeft(it.unlockAt);
+          return `
+            <div class="impulse-item">
+              <div class="item-top">
+                <span>${escapeHtml(it.name)}</span>
+                <span class="tabular sensitive">${fmtMoney(it.amount)}</span>
+              </div>
+              <div class="item-sub">
+                <span class="plan-badge ${cf.ready ? "is-good" : "is-warn"}">${escapeHtml(cf.label)}</span>
+              </div>
+              <div class="item-actions">
+                <button class="pill-btn" data-imp-skip="${escapeHtml(it.id)}" type="button">Skip &amp; Save</button>
+                <button class="pill-btn" data-imp-buy="${escapeHtml(it.id)}" type="button">Buy &amp; log</button>
+                <button class="text-action is-danger" data-imp-del="${escapeHtml(it.id)}" type="button">Remove</button>
+              </div>
+            </div>
+          `;
+        })
+        .join("")
+      : `<div class="empty-state"><strong>No paused purchases</strong>Type any tempted buy above to check its real cost or lock it in a 48h cool-off.</div>`;
+  }
+
   // MONEY TOOLS
   function renderMoneyTools() {
-    // Goals with Auto Saving Plans
+    // Goals with Auto Saving Plans + Custom Deposit/Withdraw + History
     const goalsEl = document.getElementById("goals-list");
     goalsEl.innerHTML = state.goals.length
       ? state.goals
         .map((g) => {
           const pct = Math.min(100, Math.round((g.saved / Math.max(1, g.target)) * 100));
           const plan = computeGoalPlan(g);
+          const hist = Array.isArray(g.history) ? g.history : [];
+          const showHist = openGoalHistory.has(g.id);
+          const histHtml = showHist && hist.length
+            ? `<div class="mini-history">${[...hist].reverse().map((h) => `
+                <div class="mini-history-row">
+                  <span>${escapeHtml(h.date || "")}${h.note ? ` · ${escapeHtml(h.note)}` : ""}</span>
+                  <strong class="tabular sensitive ${h.kind === "withdraw" ? "is-expense" : "is-income"}">${h.kind === "withdraw" ? "-" : "+"}${fmtMoney(h.amount)}</strong>
+                </div>`).join("")}</div>`
+            : "";
           return `
               <div class="goal-item">
                 <div class="item-top">
@@ -998,9 +1207,12 @@
                   ` : `<div class="muted-meta">${escapeHtml(plan.summary)}</div>`}
                 </div>
                 <div class="item-actions">
-                  ${plan.remaining > 0 ? `<button class="pill-btn" data-goal-deposit="${escapeHtml(g.id)}|${plan.depositChunk}" type="button">+ Save ${fmtMoney(plan.depositChunk)}</button>` : ""}
+                  ${plan.remaining > 0 ? `<button class="pill-btn" data-goal-deposit="${escapeHtml(g.id)}|${plan.depositChunk}" type="button">+ ${fmtMoney(plan.depositChunk)}</button>` : ""}
+                  <button class="pill-btn" data-goal-custom="${escapeHtml(g.id)}" type="button">+ Custom</button>
+                  ${hist.length ? `<button class="pill-btn" data-goal-hist="${escapeHtml(g.id)}" type="button">History (${hist.length})</button>` : ""}
                   <button class="text-action is-danger" data-goal-del="${escapeHtml(g.id)}" type="button">Delete</button>
                 </div>
+                ${histHtml}
               </div>
             `;
         })
@@ -1030,9 +1242,9 @@
         .join("")
       : `<div class="empty-state"><strong>No EMIs or subscriptions</strong>Add recurring payments to monitor monthly obligations.</div>`;
 
-    // Udhar (Lent & Borrowed) with summary, return timeline, and reminder copy
-    const toReceive = state.lent.filter((l) => !l.settled && l.direction === "lent").reduce((s, l) => s + l.amount, 0);
-    const toPay = state.lent.filter((l) => !l.settled && l.direction === "borrowed").reduce((s, l) => s + l.amount, 0);
+    // Udhar (Lent & Borrowed) with partial payments, progress bar, history, and updated reminder copy
+    const toReceive = state.lent.filter((l) => !l.settled && l.direction === "lent").reduce((s, l) => s + udharRemaining(l), 0);
+    const toPay = state.lent.filter((l) => !l.settled && l.direction === "borrowed").reduce((s, l) => s + udharRemaining(l), 0);
     const uSum = document.getElementById("udhar-summary");
     if (uSum) {
       uSum.innerHTML = `
@@ -1045,28 +1257,48 @@
     document.getElementById("lent-list").innerHTML = orderedLent.length
       ? orderedLent
         .map((l) => {
+          const paidAmt = round2(Number(l.paidAmount) || 0);
+          const remAmt = udharRemaining(l);
+          const totalAmt = round2(Number(l.amount) || 0);
+          const pctPaid = totalAmt > 0 ? Math.min(100, Math.round((paidAmt / totalAmt) * 100)) : 0;
+          const isPartial = !l.settled && paidAmt > 0 && remAmt > 0;
           const cd = !l.settled ? dueCountdownInfo(l.dueDate) : null;
+          const hist = Array.isArray(l.history) ? l.history : [];
+          const showHist = openUdharHistory.has(l.id);
+          const histHtml = showHist && hist.length
+            ? `<div class="mini-history">${[...hist].reverse().map((h) => `
+                <div class="mini-history-row">
+                  <span>${escapeHtml(h.date || "")}${h.note ? ` · ${escapeHtml(h.note)}` : ""}</span>
+                  <strong class="tabular sensitive is-income">${fmtMoney(h.amount)}</strong>
+                </div>`).join("")}</div>`
+            : "";
+          const amtDisplay = l.settled ? fmtMoney(totalAmt) : fmtMoney(remAmt);
           return `
           <div class="lent-item">
             <div class="item-top">
               <span>${escapeHtml(l.person)}</span>
-              <span class="tabular sensitive ${l.direction === "lent" ? "is-income" : "is-expense"}">${l.direction === "lent" ? "+" : "-"}${fmtMoney(l.amount)}</span>
+              <span class="tabular sensitive ${l.direction === "lent" ? "is-income" : "is-expense"}">${l.direction === "lent" ? "+" : "-"}${amtDisplay}</span>
             </div>
             <div class="item-sub">
-              ${l.direction === "lent" ? "You lent" : "You borrowed"} · ${escapeHtml(l.note || "No note")}${l.dueDate ? ` · Return ${escapeHtml(l.dueDate)}` : ""}${l.settled ? " · Settled" : ""}
+              ${l.direction === "lent" ? "You lent" : "You borrowed"} ${fmtMoney(totalAmt)}${isPartial ? ` · ${l.direction === "lent" ? "Received" : "Paid"} ${fmtMoney(paidAmt)} (${pctPaid}%)` : ""} · ${escapeHtml(l.note || "No note")}${l.dueDate ? ` · Return ${escapeHtml(l.dueDate)}` : ""}${l.settled ? " · Settled" : ""}
               ${cd ? ` <span class="due-badge ${cd.cls}">${escapeHtml(cd.label)}</span>` : ""}
             </div>
+            ${isPartial ? `<div class="goal-bar-wrap" style="margin-top:6px"><div class="bar-track"><div class="bar-fill" style="width:${pctPaid}%;background:var(--income)"></div></div></div>` : ""}
             <div class="item-actions">
+              ${l.settled ? "" : `<button class="pill-btn" data-lent-partial="${escapeHtml(l.id)}" type="button">+ Partial</button>`}
               ${l.settled ? "" : `<button class="pill-btn" data-lent-settle="${escapeHtml(l.id)}" type="button">Mark settled</button>`}
               ${l.settled || l.direction !== "lent" ? "" : `<button class="pill-btn" data-lent-remind="${escapeHtml(l.id)}" type="button">Remind</button>`}
+              ${hist.length ? `<button class="pill-btn" data-lent-hist="${escapeHtml(l.id)}" type="button">History (${hist.length})</button>` : ""}
               <button class="text-action is-danger" data-lent-del="${escapeHtml(l.id)}" type="button">Remove</button>
             </div>
+            ${histHtml}
           </div>
         `;
         })
         .join("")
-      : `<div class="empty-state"><strong>No udhar pending</strong>Record who you lent money to and when they promised to return it.</div>`;
+      : `<div class="empty-state"><strong>No udhar pending</strong>Record who you lent money to, partial repayments, and promised return dates.</div>`;
 
+    renderImpulseGuard();
     updateFdCalc();
     updateTaxCalc();
   }
@@ -1315,7 +1547,10 @@
     });
     state.lent.forEach((l) => {
       if (!l.settled && l.dueDate === calSelectedDate) {
-        msHtml.push(`<div class="milestone-card"><div class="milestone-meta"><i class="cal-dot is-udhar"></i><div><strong>Udhar: ${escapeHtml(l.person)}</strong><span>${l.direction === "lent" ? "Will return" : "You return"} ${fmtMoney(l.amount)}${l.note ? ` · ${escapeHtml(l.note)}` : ""}</span></div></div><span class="plan-badge is-warn">Due</span></div>`);
+        const rem = udharRemaining(l);
+        const paid = round2(Number(l.paidAmount) || 0);
+        const partialTxt = paid > 0 ? ` (${fmtMoney(paid)} paid)` : "";
+        msHtml.push(`<div class="milestone-card"><div class="milestone-meta"><i class="cal-dot is-udhar"></i><div><strong>Udhar: ${escapeHtml(l.person)}</strong><span>${l.direction === "lent" ? "Will return" : "You return"} ${fmtMoney(rem)}${partialTxt}${l.note ? ` · ${escapeHtml(l.note)}` : ""}</span></div></div><span class="plan-badge is-warn">Due</span></div>`);
       }
     });
     state.recurring.forEach((r) => {
@@ -1610,6 +1845,10 @@
         const dest = btn.dataset.moreGo;
         closeSheet(document.getElementById("more-sheet"));
         if (dest === "insights" || dest === "money") switchTab(dest);
+        else if (dest === "impulse") {
+          switchTab("money");
+          setTimeout(() => document.getElementById("impulse-section")?.scrollIntoView({ behavior: "smooth", block: "start" }), 180);
+        }
         else if (dest === "calendar") openCalendarSheet();
         else if (dest === "wrapped") { state.wrappedIndex = 0; renderWrappedSlide(); openSheet("wrapped-dialog"); }
         else if (dest === "sms") openSheet("sms-sheet");
@@ -1781,6 +2020,8 @@
           state.goals = [];
           state.recurring = [];
           state.lent = [];
+          state.impulses = [];
+          state.impulseSaved = 0;
           state.activeGroupId = null;
           persistAll();
           closeSheet(document.getElementById("settings-sheet"));
@@ -2009,13 +2250,50 @@
         toast("Split expense removed");
         return;
       }
-      const settle = e.target.closest("[data-settle-pair]");
+      const settle = e.target.closest("[data-partial-settle]");
       if (settle) {
-        const [groupId, from, to, amt] = settle.dataset.settlePair.split("|");
-        state.splits.push({ id: uid(), groupId, title: `Settlement (${from} → ${to})`, amount: Number(amt), paidBy: from, participants: [to], date: isoDay() });
-        writeStore(KEYS.splits, state.splits);
-        renderSplits();
-        toast("Marked as settled");
+        const [groupId, from, to, amtStr] = settle.dataset.partialSettle.split("|");
+        const maxAmt = round2(Number(amtStr) || 0);
+        const halfAmt = round2(maxAmt / 2);
+        openDynamicSheet(
+          `Settle: ${from} → ${to}`,
+          `<form id="partial-settle-form" class="sheet-form">
+            <p class="sheet-desc">Pending amount: <strong class="sensitive">${fmtSplitMoney(maxAmt)}</strong>. Choose full settlement or a custom partial amount (excluded from trip total).</p>
+            <div class="chip-row" id="ps-chips">
+              <button type="button" class="chip" data-ps-amt="${halfAmt}">50% (${fmtSplitMoney(halfAmt)})</button>
+              <button type="button" class="chip is-active" data-ps-amt="${maxAmt}">Full (${fmtSplitMoney(maxAmt)})</button>
+            </div>
+            <label class="field"><span>Amount paid</span><input id="ps-amt" type="number" min="0.01" max="${maxAmt}" step="0.01" value="${maxAmt}" required /></label>
+            <button class="btn-primary" type="submit">Record settlement</button>
+          </form>`,
+          (body, close) => {
+            body.querySelector("#ps-chips").addEventListener("click", (ev) => {
+              const btn = ev.target.closest(".chip");
+              if (!btn) return;
+              body.querySelectorAll("#ps-chips .chip").forEach((c) => c.classList.toggle("is-active", c === btn));
+              body.querySelector("#ps-amt").value = btn.dataset.psAmt;
+            });
+            body.querySelector("#partial-settle-form").addEventListener("submit", (ev) => {
+              ev.preventDefault();
+              const paidVal = round2(Math.min(maxAmt, Math.max(0, Number(body.querySelector("#ps-amt").value) || 0)));
+              if (paidVal <= 0) return;
+              state.splits.push({
+                id: uid(),
+                groupId,
+                title: `Settlement (${from} → ${to})`,
+                amount: paidVal,
+                paidBy: from,
+                participants: [to],
+                isSettlement: true,
+                date: isoDay(),
+              });
+              writeStore(KEYS.splits, state.splits);
+              close();
+              renderSplits();
+              toast(paidVal >= maxAmt - 0.01 ? "Marked as settled" : `Recorded ${fmtSplitMoney(paidVal)} partial settlement`);
+            });
+          }
+        );
       }
     });
     document.getElementById("add-group-btn").addEventListener("click", () => {
@@ -2065,9 +2343,28 @@
               ${grp.members.map((m) => `<label class="split-check-chip"><input type="checkbox" value="${escapeHtml(m)}" checked /><span>${escapeHtml(m)}</span></label>`).join("")}
             </div>
           </div>
+          <div id="ns-preview" class="split-preview-line" hidden></div>
           <button class="btn-primary" type="submit">Add split expense</button>
         </form>`,
         (body, close) => {
+          const updatePreview = () => {
+            const amt = round2(Number(body.querySelector("#ns-amt").value) || 0);
+            const parts = Array.from(body.querySelectorAll("#ns-parts input:checked")).map((cb) => cb.value);
+            const pv = body.querySelector("#ns-preview");
+            if (amt > 0 && parts.length > 0) {
+              const paise = Math.round(amt * 100);
+              const base = Math.floor(paise / parts.length);
+              const rem = paise - base * parts.length;
+              pv.hidden = false;
+              pv.innerHTML = rem === 0
+                ? `Each pays <strong class="sensitive">${fmtSplitMoney(base / 100)}</strong> (${parts.length} way${parts.length === 1 ? "" : "s"})`
+                : `Split ${parts.length} ways: <strong>${rem}</strong> pay <strong class="sensitive">${fmtSplitMoney((base + 1) / 100)}</strong>, <strong>${parts.length - rem}</strong> pay <strong class="sensitive">${fmtSplitMoney(base / 100)}</strong>`;
+            } else {
+              pv.hidden = true;
+            }
+          };
+          body.querySelector("#ns-amt").addEventListener("input", updatePreview);
+          body.querySelector("#ns-parts").addEventListener("change", updatePreview);
           body.querySelector("#new-split-form").addEventListener("submit", (e) => {
             e.preventDefault();
             const title = body.querySelector("#ns-title").value.trim();
@@ -2163,16 +2460,88 @@
       const dep = e.target.closest("[data-goal-deposit]");
       if (dep) {
         const [gid, chunk] = dep.dataset.goalDeposit.split("|");
-        const amt = Number(chunk) || 1000;
+        const amt = round2(Number(chunk) || 1000);
         const g = state.goals.find((x) => x.id === gid);
-        if (g) g.saved += amt;
+        if (g) {
+          g.saved = round2((Number(g.saved) || 0) + amt);
+          g.history = Array.isArray(g.history) ? g.history : [];
+          g.history.push({ amount: amt, kind: "deposit", date: isoDay(), note: "Quick add" });
+        }
         writeStore(KEYS.goals, state.goals);
         renderMoneyTools();
         toast(`Added ${fmtMoney(amt)} to goal`);
+        return;
+      }
+      const custom = e.target.closest("[data-goal-custom]");
+      if (custom) {
+        const g = state.goals.find((x) => x.id === custom.dataset.goalCustom);
+        if (!g) return;
+        openDynamicSheet(
+          `Update goal: ${g.name}`,
+          `<form id="goal-custom-form" class="sheet-form">
+            <div class="chip-row" id="gc-kind-chips">
+              <button type="button" class="chip is-active" data-gc-kind="deposit">Add money (+)</button>
+              <button type="button" class="chip" data-gc-kind="withdraw">Withdraw (−)</button>
+            </div>
+            <div class="chip-row" id="gc-amt-chips">
+              <button type="button" class="chip" data-gc-amt="500">+${fmtMoney(500)}</button>
+              <button type="button" class="chip" data-gc-amt="1000">+${fmtMoney(1000)}</button>
+              <button type="button" class="chip" data-gc-amt="2000">+${fmtMoney(2000)}</button>
+              <button type="button" class="chip" data-gc-amt="5000">+${fmtMoney(5000)}</button>
+            </div>
+            <label class="field"><span>Custom amount</span><input id="gc-amt" type="number" min="1" step="0.01" placeholder="Enter any amount" required /></label>
+            <label class="field"><span>Note (optional)</span><input id="gc-note" type="text" placeholder="e.g. Salary bonus / Side gig" /></label>
+            <button class="btn-primary" type="submit">Save update</button>
+          </form>`,
+          (body, close) => {
+            let kind = "deposit";
+            body.querySelector("#gc-kind-chips").addEventListener("click", (ev) => {
+              const btn = ev.target.closest(".chip");
+              if (!btn) return;
+              kind = btn.dataset.gcKind;
+              body.querySelectorAll("#gc-kind-chips .chip").forEach((c) => c.classList.toggle("is-active", c === btn));
+            });
+            body.querySelector("#gc-amt-chips").addEventListener("click", (ev) => {
+              const btn = ev.target.closest(".chip");
+              if (!btn) return;
+              body.querySelector("#gc-amt").value = btn.dataset.gcAmt;
+            });
+            body.querySelector("#goal-custom-form").addEventListener("submit", (ev) => {
+              ev.preventDefault();
+              const amt = round2(Number(body.querySelector("#gc-amt").value) || 0);
+              const note = body.querySelector("#gc-note").value.trim();
+              if (amt <= 0) return;
+              g.history = Array.isArray(g.history) ? g.history : [];
+              if (kind === "withdraw") {
+                const actual = Math.min(amt, Number(g.saved) || 0);
+                g.saved = Math.max(0, round2((Number(g.saved) || 0) - actual));
+                g.history.push({ amount: actual, kind: "withdraw", date: isoDay(), note: note || "Withdrawal" });
+                toast(`Withdrew ${fmtMoney(actual)} from ${g.name}`);
+              } else {
+                g.saved = round2((Number(g.saved) || 0) + amt);
+                g.history.push({ amount: amt, kind: "deposit", date: isoDay(), note: note || "Custom deposit" });
+                toast(`Added ${fmtMoney(amt)} to ${g.name}`);
+              }
+              writeStore(KEYS.goals, state.goals);
+              close();
+              renderAll();
+            });
+          }
+        );
+        return;
+      }
+      const histBtn = e.target.closest("[data-goal-hist]");
+      if (histBtn) {
+        const gid = histBtn.dataset.goalHist;
+        if (openGoalHistory.has(gid)) openGoalHistory.delete(gid);
+        else openGoalHistory.add(gid);
+        renderMoneyTools();
+        return;
       }
       const del = e.target.closest("[data-goal-del]");
       if (del) {
         state.goals = state.goals.filter((x) => x.id !== del.dataset.goalDel);
+        openGoalHistory.delete(del.dataset.goalDel);
         writeStore(KEYS.goals, state.goals);
         renderMoneyTools();
       }
@@ -2286,10 +2655,80 @@
       );
     });
     document.getElementById("lent-list").addEventListener("click", async (e) => {
+      const partial = e.target.closest("[data-lent-partial]");
+      if (partial) {
+        const l = state.lent.find((x) => x.id === partial.dataset.lentPartial);
+        if (!l) return;
+        const rem = udharRemaining(l);
+        const q25 = round2(rem * 0.25);
+        const q50 = round2(rem * 0.5);
+        openDynamicSheet(
+          `${l.direction === "lent" ? "Received from" : "Paid to"} ${l.person}`,
+          `<form id="lent-partial-form" class="sheet-form">
+            <p class="sheet-desc">Remaining balance: <strong class="sensitive">${fmtMoney(rem)}</strong>. Enter how much was settled now and update the return date for the rest.</p>
+            <div class="chip-row" id="lp-chips">
+              <button type="button" class="chip" data-lp-amt="${q25}">25% (${fmtMoney(q25)})</button>
+              <button type="button" class="chip" data-lp-amt="${q50}">50% (${fmtMoney(q50)})</button>
+              <button type="button" class="chip" data-lp-amt="${rem}">Full (${fmtMoney(rem)})</button>
+            </div>
+            <label class="field"><span>Custom amount</span><input id="lp-amt" type="number" min="0.01" max="${rem}" step="0.01" placeholder="Enter amount received/paid" required /></label>
+            <label class="field"><span>New return date for remaining (optional)</span><input id="lp-due" type="date" value="${escapeHtml(l.dueDate || "")}" /></label>
+            <label class="field"><span>Note (optional)</span><input id="lp-note" type="text" placeholder="e.g. Sent via GPay, rest next month" /></label>
+            <button class="btn-primary" type="submit">Save payment</button>
+          </form>`,
+          (body, close) => {
+            body.querySelector("#lp-chips").addEventListener("click", (ev) => {
+              const btn = ev.target.closest(".chip");
+              if (!btn) return;
+              body.querySelectorAll("#lp-chips .chip").forEach((c) => c.classList.toggle("is-active", c === btn));
+              body.querySelector("#lp-amt").value = btn.dataset.lpAmt;
+            });
+            body.querySelector("#lent-partial-form").addEventListener("submit", (ev) => {
+              ev.preventDefault();
+              const amt = round2(Math.min(rem, Math.max(0, Number(body.querySelector("#lp-amt").value) || 0)));
+              if (amt <= 0) return;
+              const newDue = body.querySelector("#lp-due").value;
+              const note = body.querySelector("#lp-note").value.trim();
+              l.paidAmount = round2((Number(l.paidAmount) || 0) + amt);
+              l.history = Array.isArray(l.history) ? l.history : [];
+              l.history.push({ amount: amt, date: isoDay(), note: note || "Partial payment" });
+              if (newDue) l.dueDate = newDue;
+              const newRem = udharRemaining(l);
+              if (newRem <= 0.01) {
+                l.paidAmount = round2(Number(l.amount) || 0);
+                l.settled = true;
+                toast(`${l.person} fully settled!`);
+              } else {
+                toast(`Logged ${fmtMoney(amt)} · ${fmtMoney(newRem)} remaining`);
+              }
+              writeStore(KEYS.lent, state.lent);
+              close();
+              renderAll();
+            });
+          }
+        );
+        return;
+      }
+      const histBtn = e.target.closest("[data-lent-hist]");
+      if (histBtn) {
+        const lid = histBtn.dataset.lentHist;
+        if (openUdharHistory.has(lid)) openUdharHistory.delete(lid);
+        else openUdharHistory.add(lid);
+        renderMoneyTools();
+        return;
+      }
       const set = e.target.closest("[data-lent-settle]");
       if (set) {
         const l = state.lent.find((x) => x.id === set.dataset.lentSettle);
-        if (l) l.settled = true;
+        if (l) {
+          const rem = udharRemaining(l);
+          if (rem > 0) {
+            l.history = Array.isArray(l.history) ? l.history : [];
+            l.history.push({ amount: rem, date: isoDay(), note: "Final settlement" });
+          }
+          l.paidAmount = round2(Number(l.amount) || 0);
+          l.settled = true;
+        }
         writeStore(KEYS.lent, state.lent);
         renderAll();
         toast("Udhar marked settled");
@@ -2298,7 +2737,10 @@
       if (rem) {
         const l = state.lent.find((x) => x.id === rem.dataset.lentRemind);
         if (l) {
-          const msg = `Hi ${l.person}, gentle reminder from Hisaab: ${fmtMoney(l.amount)} udhar${l.note ? ` (${l.note})` : ""}${l.dueDate ? ` due on ${l.dueDate}` : ""}. UPI: ${state.upi}`;
+          const left = udharRemaining(l);
+          const paid = round2(Number(l.paidAmount) || 0);
+          const paidNote = paid > 0 ? ` (${fmtMoney(paid)} already received)` : "";
+          const msg = `Hi ${l.person}, gentle reminder from Hisaab: ${fmtMoney(left)} udhar remaining${paidNote}${l.note ? ` — ${l.note}` : ""}${l.dueDate ? `, promised by ${l.dueDate}` : ""}. UPI: ${state.upi}`;
           if (window.AndroidBridge && window.AndroidBridge.copyText) {
             window.AndroidBridge.copyText(msg);
             toast("Reminder message copied");
@@ -2310,8 +2752,87 @@
       const del = e.target.closest("[data-lent-del]");
       if (del) {
         state.lent = state.lent.filter((x) => x.id !== del.dataset.lentDel);
+        openUdharHistory.delete(del.dataset.lentDel);
         writeStore(KEYS.lent, state.lent);
         renderAll();
+      }
+    });
+
+    // Impulse Guard (48h Cool-Off Purchase Advisor)
+    const impName = document.getElementById("imp-name");
+    const impPrice = document.getElementById("imp-price");
+    if (impName && impPrice) {
+      impName.addEventListener("input", renderImpulseGuard);
+      impPrice.addEventListener("input", renderImpulseGuard);
+    }
+    document.getElementById("imp-cooloff-btn")?.addEventListener("click", () => {
+      const name = (impName.value || "").trim() || "Impulse item";
+      const amount = round2(Number(impPrice.value) || 0);
+      if (amount <= 0) return;
+      state.impulses = Array.isArray(state.impulses) ? state.impulses : [];
+      state.impulses.unshift({ id: uid(), name, amount, createdAt: Date.now(), unlockAt: Date.now() + 48 * 3600000 });
+      writeStore(KEYS.impulses, state.impulses);
+      impName.value = "";
+      impPrice.value = "";
+      renderImpulseGuard();
+      toast(`Paused ${name} for 48h cool-off`);
+    });
+    document.getElementById("imp-skip-btn")?.addEventListener("click", () => {
+      const name = (impName.value || "").trim() || "Impulse item";
+      const amount = round2(Number(impPrice.value) || 0);
+      if (amount <= 0) return;
+      state.impulseSaved = round2((Number(state.impulseSaved) || 0) + amount);
+      writeStore(KEYS.impulseSaved, state.impulseSaved);
+      impName.value = "";
+      impPrice.value = "";
+      renderImpulseGuard();
+      toast(`Nice! Saved ${fmtMoney(amount)} by skipping ${name}`);
+    });
+    document.getElementById("imp-buy-btn")?.addEventListener("click", () => {
+      const name = (impName.value || "").trim() || "Purchase";
+      const amount = round2(Number(impPrice.value) || 0);
+      if (amount <= 0) return;
+      const nowTime = `${String(new Date().getHours()).padStart(2, "0")}:${String(new Date().getMinutes()).padStart(2, "0")}`;
+      state.tx.push({ id: uid(), title: name, amount, category: inferCategory(name, "expense"), method: "UPI", date: isoDay(), type: "expense", time: nowTime });
+      writeStore(KEYS.tx, state.tx);
+      impName.value = "";
+      impPrice.value = "";
+      renderAll();
+      toast(`Logged ${fmtMoney(amount)} (${name})`);
+    });
+    document.getElementById("impulse-list")?.addEventListener("click", (e) => {
+      const skip = e.target.closest("[data-imp-skip]");
+      if (skip) {
+        const it = state.impulses.find((x) => x.id === skip.dataset.impSkip);
+        if (it) {
+          state.impulseSaved = round2((Number(state.impulseSaved) || 0) + (Number(it.amount) || 0));
+          state.impulses = state.impulses.filter((x) => x.id !== it.id);
+          writeStore(KEYS.impulseSaved, state.impulseSaved);
+          writeStore(KEYS.impulses, state.impulses);
+          renderImpulseGuard();
+          toast(`Skipped ${it.name} — saved ${fmtMoney(it.amount)}!`);
+        }
+        return;
+      }
+      const buy = e.target.closest("[data-imp-buy]");
+      if (buy) {
+        const it = state.impulses.find((x) => x.id === buy.dataset.impBuy);
+        if (it) {
+          const nowTime = `${String(new Date().getHours()).padStart(2, "0")}:${String(new Date().getMinutes()).padStart(2, "0")}`;
+          state.tx.push({ id: uid(), title: it.name, amount: it.amount, category: inferCategory(it.name, "expense"), method: "UPI", date: isoDay(), type: "expense", time: nowTime });
+          state.impulses = state.impulses.filter((x) => x.id !== it.id);
+          writeStore(KEYS.tx, state.tx);
+          writeStore(KEYS.impulses, state.impulses);
+          renderAll();
+          toast(`Bought & logged ${it.name}`);
+        }
+        return;
+      }
+      const del = e.target.closest("[data-imp-del]");
+      if (del) {
+        state.impulses = state.impulses.filter((x) => x.id !== del.dataset.impDel);
+        writeStore(KEYS.impulses, state.impulses);
+        renderImpulseGuard();
       }
     });
 
@@ -2412,6 +2933,8 @@
           if (Array.isArray(parsed.goals)) state.goals = parsed.goals;
           if (Array.isArray(parsed.recurring)) state.recurring = parsed.recurring;
           if (Array.isArray(parsed.lent)) state.lent = parsed.lent;
+          if (Array.isArray(parsed.impulses)) state.impulses = parsed.impulses;
+          if (typeof parsed.impulseSaved === "number") state.impulseSaved = parsed.impulseSaved;
           if (typeof parsed.budget === "number") state.budget = parsed.budget;
           persistAll();
           renderAll();
