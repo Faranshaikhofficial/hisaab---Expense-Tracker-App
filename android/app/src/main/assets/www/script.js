@@ -55,8 +55,9 @@
     eyeOff: '<svg viewBox="0 0 24 24" fill="none"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M6.5 6.8C3.9 8.5 2 12 2 12s3.8 6 10 6c2 0 3.7-.6 5.2-1.5m2.3-2C21.1 13.1 22 12 22 12s-3.8-6-10-6c-.7 0-1.4.1-2 .2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
   };
 
-  // AboutMoney SMS Payment Detection regex (from classes5.dex SmsReceiver.kt)
-  const SMS_PAY_RE = /(?:₹|INR|Rs)\.?\s*[0-9]|\b(?:debited|credited|withdrawn|spent|deposited|sent|received|paid|transferred)\b[^;\n]{0,15}?[0-9]/i;
+  // Strict completed-payment filter (blocks loan ads, cashback promos, recharge offers, OTPs)
+  const PROMO_BLOCK_RE = /\b(pre[\s-]?approved|instant\s+loan|personal\s+loan|loan\s+(?:of|up\s*to|upto)|eligible\s+for|credit\s+limit|apply\s+now|cashback\s+up\s*to|win\s+up\s*to|earn\s+up\s*to|save\s+up\s*to|up\s*to\s*(?:₹|rs\.?|inr)|upto\s*(?:₹|rs\.?|inr)|discount|voucher|coupon|scratch\s*card|offer|limited\s+time|congrats|congratulations|recharge\s+(?:now|today|plan|pack|before)|validity|gb\s*\/\s*day|unlimited\s+calls?|days?\s+validity|will\s+be\s+debited|due\s+on|reminder|otp|one[\s-]?time[\s-]?password|upi\s+pin|failed|declined|unsuccessful|pending|collect\s+request|payment\s+request|requested\s+you|no[\s-]?cost\s+emi|mutual\s+fund|insurance)\b/i;
+  const SMS_PAY_RE = /(?:debited|credited|withdrawn|spent|deducted|deposited|refunded)\b|\b(?:paid|sent|received|transferred)\b[^;\n]{0,40}(?:₹|INR|Rs\.?|[0-9])/i;
 
   // Helpers
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
@@ -1693,6 +1694,13 @@
         state.pendingSmsTx = null;
         return;
       }
+      if (PROMO_BLOCK_RE.test(text)) {
+        state.pendingSmsTx = null;
+        preview.hidden = false;
+        preview.textContent = "Skipped — looks like a promotional offer, loan ad, recharge plan, or reminder rather than a completed payment.";
+        btn.disabled = true;
+        return;
+      }
       const looksPayment = SMS_PAY_RE.test(text);
       const parsed = parsePaymentText(text);
       if (parsed && looksPayment) {
@@ -1700,15 +1708,10 @@
         preview.hidden = false;
         preview.innerHTML = `<strong>Detected ${parsed.type}</strong> · ${fmtMoney(parsed.amount)} · ${escapeHtml(parsed.title)}<br/>Category: ${escapeHtml(parsed.category)} · Method: ${escapeHtml(parsed.method)}`;
         btn.disabled = false;
-      } else if (parsed) {
-        state.pendingSmsTx = parsed;
-        preview.hidden = false;
-        preview.innerHTML = `<strong>Possible ${parsed.type}</strong> · ${fmtMoney(parsed.amount)} · ${escapeHtml(parsed.title)} (${escapeHtml(parsed.method)})`;
-        btn.disabled = false;
       } else {
         state.pendingSmsTx = null;
         preview.hidden = false;
-        preview.textContent = "No payment amount detected yet. Include an amount like Rs.450 or ₹450.";
+        preview.textContent = "No completed debit/credit payment detected. Paste a real bank or UPI confirmation message.";
         btn.disabled = true;
       }
     };

@@ -1,8 +1,8 @@
 # Hisaab — Know Your Money (Android)
 
-[![Download APK](https://img.shields.io/badge/Download_APK-Hisaab_v1.8.0_(44.7_MB)-09090B?style=for-the-badge&logo=android&logoColor=34D399)](https://github.com/Faranshaikhofficial/hisaab---Expense-Tracker-App/raw/main/Hisaab.apk)
+[![Download APK](https://img.shields.io/badge/Download_APK-Hisaab_v1.9.0_(44.7_MB)-09090B?style=for-the-badge&logo=android&logoColor=34D399)](https://github.com/Faranshaikhofficial/hisaab---Expense-Tracker-App/raw/main/Hisaab.apk)
 
-**[Download APK Here (Hisaab.apk — v1.8.0)](https://github.com/Faranshaikhofficial/hisaab---Expense-Tracker-App/raw/main/Hisaab.apk)**
+**[Download APK Here (Hisaab.apk — v1.9.0)](https://github.com/Faranshaikhofficial/hisaab---Expense-Tracker-App/raw/main/Hisaab.apk)**
 
 Local-first Android expense tracker with a monochrome zinc-silver liquid-glass UI (`GradientWaves` + `GooeyDeleteConfirm`).
 
@@ -23,7 +23,7 @@ Local-first Android expense tracker with a monochrome zinc-silver liquid-glass U
 
 ## Features
 - **5 Swipeable Tabs** (Instagram-style horizontal swipe): `Today`, `History`, `Splits`, `Insights`, `Money`
-- **Bank SMS Auto-Capture** (`SmsReceiver`) — detects debit/credit alerts, skips OTPs, separates bank name (`Kotak`, `HDFC`, `ICICI`, `SBI`, `Axis`, etc.) from actual UPI app
+- **Bank SMS Auto-Capture** (`SmsReceiver`) — detects real completed debit/credit alerts, blocks loan ads/recharge promos/OTPs/bill reminders/TRAI `-P` headers, separates bank name (`Kotak`, `HDFC`, `ICICI`, `SBI`, `Axis`, etc.) from actual UPI app
 - **UPI Notification Listener** (`UpiNotificationListener`) — smart cross-source merging so GPay/PhonePe shows accurately instead of generic bank SMS (e.g. `GPay · Kotak`)
 - **Screenshot Share OCR** — share any UPI payment screenshot to **Hisaab** to auto-scan and add it offline using bundled **Google ML Kit Text Recognition**
 - **Hinglish + English Voice Add** — native Android mic (`RecognizerIntent`) with live preview & 1-tap save
