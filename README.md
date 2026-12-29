@@ -1,8 +1,8 @@
 # Hisaab — Know Your Money (Android)
 
-[![Download APK](https://img.shields.io/badge/Download_APK-Hisaab_v1.9.0_(44.7_MB)-09090B?style=for-the-badge&logo=android&logoColor=34D399)](https://github.com/Faranshaikhofficial/hisaab---Expense-Tracker-App/raw/main/Hisaab.apk)
+[![Download APK](https://img.shields.io/badge/Download_APK-Hisaab_v1.9.1_(44.7_MB)-09090B?style=for-the-badge&logo=android&logoColor=34D399)](https://github.com/Faranshaikhofficial/hisaab---Expense-Tracker-App/raw/main/Hisaab.apk)
 
-**[Download APK Here (Hisaab.apk — v1.9.0)](https://github.com/Faranshaikhofficial/hisaab---Expense-Tracker-App/raw/main/Hisaab.apk)**
+**[Download APK Here (Hisaab.apk — v1.9.1)](https://github.com/Faranshaikhofficial/hisaab---Expense-Tracker-App/raw/main/Hisaab.apk)**
 
 Local-first Android expense tracker with a monochrome zinc-silver liquid-glass UI (`GradientWaves` + `GooeyDeleteConfirm`).
 

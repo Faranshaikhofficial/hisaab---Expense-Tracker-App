@@ -1229,6 +1229,180 @@ body.privacy-on .sensitive {
   margin-top: 2px;
 }
 
+/* Personal "You" Breakdown in Splits */
+.split-you-card {
+  padding: 15px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.split-you-head {
+  font-size: 0.88rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.split-you-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.split-you-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: 0.84rem;
+}
+
+.split-you-row.is-owe {
+  background: var(--danger-soft);
+}
+
+.split-you-row.is-get {
+  background: var(--income-soft);
+}
+
+.group-sub-you {
+  font-size: 0.74rem;
+  margin-top: 3px;
+  font-weight: 600;
+}
+
+.group-net-wrap {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.group-net-caption {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.my-group-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.my-group-cell {
+  padding: 10px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  min-width: 0;
+}
+
+.my-group-cell span {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.my-group-cell strong {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.96rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.split-section-label {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin: 14px 0 8px;
+}
+
+.split-section-label:first-child {
+  margin-top: 0;
+}
+
+.member-bal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.member-bal-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: 0.84rem;
+}
+
+.member-bal-row.is-me {
+  border: 1px solid var(--glass-border-strong);
+  background: var(--glass-btn);
+}
+
+.member-bal-sub {
+  font-size: 0.73rem;
+  color: var(--text-muted);
+}
+
+.split-exp-tag {
+  display: inline-block;
+  margin-top: 3px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.settlement-row.is-you-owe {
+  background: var(--danger-soft);
+}
+
+.settlement-row.is-you-get {
+  background: var(--income-soft);
+}
+
+.split-check-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.split-check-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--glass-border);
+  background: var(--surface-2);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.split-check-chip input {
+  accent-color: var(--text);
+  width: 14px;
+  height: 14px;
+}
+
+.group-del-bar {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--glass-border);
+  display: flex;
+  justify-content: flex-end;
+}
+
 /* Insights */
 .insights-grid,
 .money-grid {

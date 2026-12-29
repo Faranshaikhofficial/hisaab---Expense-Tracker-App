@@ -523,15 +523,24 @@
   // SPLITS
   function computeGroupBalances(group) {
     const net = {};
-    group.members.forEach((m) => (net[m] = 0));
+    const paid = {};
+    const share = {};
+    group.members.forEach((m) => {
+      net[m] = 0;
+      paid[m] = 0;
+      share[m] = 0;
+    });
     const exps = state.splits.filter((s) => s.groupId === group.id);
     exps.forEach((e) => {
-      const share = e.amount / Math.max(1, e.participants.length);
-      if (net[e.paidBy] === undefined) net[e.paidBy] = 0;
+      const membersInBill = Array.isArray(e.participants) && e.participants.length ? e.participants : group.members;
+      const perPerson = e.amount / Math.max(1, membersInBill.length);
+      if (net[e.paidBy] === undefined) { net[e.paidBy] = 0; paid[e.paidBy] = 0; share[e.paidBy] = 0; }
       net[e.paidBy] += e.amount;
-      e.participants.forEach((p) => {
-        if (net[p] === undefined) net[p] = 0;
-        net[p] -= share;
+      paid[e.paidBy] += e.amount;
+      membersInBill.forEach((p) => {
+        if (net[p] === undefined) { net[p] = 0; paid[p] = 0; share[p] = 0; }
+        net[p] -= perPerson;
+        share[p] += perPerson;
       });
     });
 
@@ -555,28 +564,46 @@
       if (debtors[i].amt < 0.5) i++;
       if (creditors[j].amt < 0.5) j++;
     }
-    return { net, settlements, exps };
+    return { net, paid, share, settlements, exps };
   }
 
   function renderSplits() {
     let totalOwed = 0;
     let totalOwe = 0;
+    const youLines = [];
+
     const listHtml = state.groups
       .map((g) => {
-        const { net } = computeGroupBalances(g);
+        const { net, settlements } = computeGroupBalances(g);
         const myBal = net["You"] || 0;
         if (myBal > 0.5) totalOwed += myBal;
         if (myBal < -0.5) totalOwe += -myBal;
+
+        const mySettles = settlements.filter((s) => s.from === "You" || s.to === "You");
+        mySettles.forEach((s) => {
+          youLines.push({ groupId: g.id, groupName: g.name, ...s });
+        });
+
         const active = g.id === state.activeGroupId;
-        const label = Math.abs(myBal) < 1 ? "Settled" : myBal > 0 ? `+${fmtMoney(myBal)}` : `-${fmtMoney(-myBal)}`;
+        const caption = Math.abs(myBal) < 1 ? "Status" : myBal > 0 ? "You get" : "You owe";
+        const valText = Math.abs(myBal) < 1 ? "Settled" : fmtMoney(Math.abs(myBal));
         const cls = Math.abs(myBal) < 1 ? "" : myBal > 0 ? "is-income" : "is-expense";
+
+        const subHint = mySettles.length
+          ? mySettles.slice(0, 2).map((s) => s.from === "You" ? `Pay ${escapeHtml(s.to)} ${fmtMoney(s.amount)}` : `${escapeHtml(s.from)} pays you ${fmtMoney(s.amount)}`).join(" · ")
+          : "All clear for you";
+
         return `
           <button type="button" class="group-item ${active ? "is-active" : ""}" data-select-group="${escapeHtml(g.id)}">
-            <span>
+            <span style="min-width:0">
               <div class="group-name">${escapeHtml(g.name)}</div>
               <div class="group-members">${escapeHtml(g.members.join(", "))}</div>
+              <div class="group-sub-you ${cls}">${subHint}</div>
             </span>
-            <span class="group-net sensitive ${cls}">${label}</span>
+            <span class="group-net-wrap">
+              <span class="group-net-caption">${caption}</span>
+              <span class="group-net sensitive ${cls}">${valText}</span>
+            </span>
           </button>
         `;
       })
@@ -589,57 +616,146 @@
     netEl.textContent = `${netAll >= 0 ? "+" : "-"}${fmtMoney(netAll)}`;
     netEl.className = `split-stat-value tabular sensitive ${netAll > 0 ? "is-income" : netAll < 0 ? "is-expense" : ""}`;
 
+    // Cross-group personal summary: who YOU need to pay & who owes YOU
+    const youCard = document.getElementById("split-you-summary");
+    if (youCard) {
+      if (youLines.length > 0) {
+        const youPayFirst = [...youLines].sort((a, b) => (a.from === "You" ? -1 : 1) - (b.from === "You" ? -1 : 1));
+        youCard.hidden = false;
+        youCard.innerHTML = `
+          <div class="split-you-head">Your pending splits (across all groups)</div>
+          <div class="split-you-list">
+            ${youPayFirst.map((s) => {
+              const iOwe = s.from === "You";
+              return `<div class="split-you-row ${iOwe ? "is-owe" : "is-get"}">
+                <span>${iOwe ? `<strong>You pay ${escapeHtml(s.to)}</strong>` : `<strong>${escapeHtml(s.from)} owes you</strong>`} · <span class="muted-meta">${escapeHtml(s.groupName)}</span></span>
+                <strong class="tabular sensitive ${iOwe ? "is-expense" : "is-income"}">${fmtMoney(s.amount)}</strong>
+              </div>`;
+            }).join("")}
+          </div>
+        `;
+      } else {
+        youCard.hidden = true;
+      }
+    }
+
     document.getElementById("split-groups-list").innerHTML = listHtml || `<div class="empty-state"><strong>No groups yet</strong>Create a group to split trips, rent, or dinners.</div>`;
 
     const activeGroup = state.groups.find((g) => g.id === state.activeGroupId) || state.groups[0];
     const detail = document.getElementById("active-group-detail");
     if (!activeGroup) {
       document.getElementById("active-group-title").textContent = "Balances & expenses";
-      detail.innerHTML = `<div class="empty-state"><strong>Select or create a group</strong>Balances and settlement steps appear here.</div>`;
+      detail.innerHTML = `<div class="empty-state"><strong>Select or create a group</strong>Your personal balance, who to pay, and bills appear here.</div>`;
       return;
     }
 
     state.activeGroupId = activeGroup.id;
     document.getElementById("active-group-title").textContent = activeGroup.name;
-    const { settlements, exps } = computeGroupBalances(activeGroup);
+    const { net, paid, share, settlements, exps } = computeGroupBalances(activeGroup);
 
-    const settleHtml = settlements.length
-      ? settlements
-        .map(
-          (s) => `
+    const myPaid = paid["You"] || 0;
+    const myShare = share["You"] || 0;
+    const myNet = net["You"] || 0;
+    const myNetLabel = Math.abs(myNet) < 1 ? "Settled" : myNet > 0 ? `+${fmtMoney(myNet)}` : `-${fmtMoney(-myNet)}`;
+    const myNetCls = Math.abs(myNet) < 1 ? "" : myNet > 0 ? "is-income" : "is-expense";
+    const myNetCap = Math.abs(myNet) < 1 ? "Your status" : myNet > 0 ? "You get back" : "You owe";
+
+    const myStripHtml = `
+      <div class="my-group-strip">
+        <div class="my-group-cell"><span>You paid</span><strong class="sensitive">${fmtMoney(myPaid)}</strong></div>
+        <div class="my-group-cell"><span>Your share</span><strong class="sensitive">${fmtMoney(myShare)}</strong></div>
+        <div class="my-group-cell"><span>${myNetCap}</span><strong class="sensitive ${myNetCls}">${myNetLabel}</strong></div>
+      </div>
+    `;
+
+    // Split settlements into YOURS first vs other members
+    const yourSettles = settlements.filter((s) => s.from === "You" || s.to === "You");
+    const otherSettles = settlements.filter((s) => s.from !== "You" && s.to !== "You");
+
+    const yourSettleHtml = yourSettles.length
+      ? `<div class="split-section-label">Your payments</div><div class="settlement-list">${yourSettles.map((s) => {
+          const iOwe = s.from === "You";
+          return `<div class="settlement-row ${iOwe ? "is-you-owe" : "is-you-get"}">
+            <span>${iOwe ? `<strong>You</strong> pay <strong>${escapeHtml(s.to)}</strong>` : `<strong>${escapeHtml(s.from)}</strong> pays <strong>You</strong>`}</span>
+            <div style="display:flex;align-items:center;gap:8px">
+              <strong class="tabular sensitive ${iOwe ? "is-expense" : "is-income"}">${fmtMoney(s.amount)}</strong>
+              ${iOwe ? "" : `<button class="pill-btn" data-remind-split="${escapeHtml(activeGroup.name)}|${escapeHtml(s.from)}|${s.amount}" type="button">Remind</button>`}
+              <button class="pill-btn" data-settle-pair="${escapeHtml(activeGroup.id)}|${escapeHtml(s.from)}|${escapeHtml(s.to)}|${s.amount}" type="button">${iOwe ? "Mark paid" : "Settled"}</button>
+            </div>
+          </div>`;
+        }).join("")}</div>`
+      : `<div class="settlement-row" style="margin-bottom:12px"><span>You are all settled up in ${escapeHtml(activeGroup.name)}.</span></div>`;
+
+    const otherSettleHtml = otherSettles.length
+      ? `<div class="split-section-label">Between other members</div><div class="settlement-list">${otherSettles.map((s) => `
           <div class="settlement-row">
             <span><strong>${escapeHtml(s.from)}</strong> pays <strong>${escapeHtml(s.to)}</strong></span>
-            <div style="display:flex;align-items:center;gap:10px">
+            <div style="display:flex;align-items:center;gap:8px">
               <strong class="tabular sensitive">${fmtMoney(s.amount)}</strong>
               <button class="pill-btn" data-settle-pair="${escapeHtml(activeGroup.id)}|${escapeHtml(s.from)}|${escapeHtml(s.to)}|${s.amount}" type="button">Settle</button>
             </div>
           </div>
-        `
-        )
-        .join("")
-      : `<div class="settlement-row"><span>All settled up in ${escapeHtml(activeGroup.name)}.</span></div>`;
+        `).join("")}</div>`
+      : "";
+
+    // Every member's Paid / Share / Net (with "You" pinned at top)
+    const orderedMembers = ["You", ...Object.keys(net).filter((m) => m !== "You")];
+    const memberBalHtml = `
+      <div class="split-section-label">Member balances</div>
+      <div class="member-bal-list">
+        ${orderedMembers.map((m) => {
+          const mb = net[m] || 0;
+          const mp = paid[m] || 0;
+          const ms = share[m] || 0;
+          const mCls = Math.abs(mb) < 1 ? "" : mb > 0 ? "is-income" : "is-expense";
+          const mLbl = Math.abs(mb) < 1 ? "Settled" : mb > 0 ? `Gets ${fmtMoney(mb)}` : `Owes ${fmtMoney(-mb)}`;
+          return `<div class="member-bal-row ${m === "You" ? "is-me" : ""}">
+            <div>
+              <strong>${escapeHtml(m)}</strong>
+              <div class="member-bal-sub sensitive">Paid ${fmtMoney(mp)} · Share ${fmtMoney(ms)}</div>
+            </div>
+            <strong class="tabular sensitive ${mCls}">${mLbl}</strong>
+          </div>`;
+        }).join("")}
+      </div>
+    `;
 
     const expHtml = exps.length
-      ? [...exps]
-        .sort((a, b) => b.date.localeCompare(a.date))
-        .map(
-          (e) => `
-          <div class="split-exp-item">
-            <div>
-              <strong>${escapeHtml(e.title)}</strong>
-              <div class="split-exp-sub">Paid by ${escapeHtml(e.paidBy)} · Split ${e.participants.length} ways · ${escapeHtml(fmtDayHeading(e.date))}</div>
-            </div>
-            <div style="display:flex;align-items:center;gap:10px">
-              <strong class="tabular sensitive">${fmtMoney(e.amount)}</strong>
-              <button class="text-action is-danger" data-del-split="${escapeHtml(e.id)}" type="button">Remove</button>
-            </div>
-          </div>
-        `
-        )
-        .join("")
+      ? `<div class="split-section-label">Expenses (${exps.length})</div>` + [...exps]
+          .sort((a, b) => b.date.localeCompare(a.date))
+          .map((e) => {
+            const parts = Array.isArray(e.participants) && e.participants.length ? e.participants : activeGroup.members;
+            const each = e.amount / Math.max(1, parts.length);
+            const inBill = parts.includes("You");
+            let youTag = "";
+            if (e.title.startsWith("Settlement (")) {
+              youTag = "";
+            } else if (e.paidBy === "You") {
+              const youGet = inBill ? e.amount - each : e.amount;
+              youTag = `<div class="split-exp-tag is-income sensitive">You get ${fmtMoney(youGet)} back</div>`;
+            } else if (inBill) {
+              youTag = `<div class="split-exp-tag is-expense sensitive">Your share: ${fmtMoney(each)} (owe ${escapeHtml(e.paidBy)})</div>`;
+            }
+            return `
+              <div class="split-exp-item">
+                <div style="min-width:0">
+                  <strong>${escapeHtml(e.title)}</strong>
+                  <div class="split-exp-sub">Paid by <strong>${escapeHtml(e.paidBy)}</strong> · Split ${parts.length} way${parts.length === 1 ? "" : "s"} · ${escapeHtml(fmtDayHeading(e.date))}</div>
+                  ${youTag}
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;flex-shrink:0">
+                  <strong class="tabular sensitive">${fmtMoney(e.amount)}</strong>
+                  <button class="text-action is-danger" data-del-split="${escapeHtml(e.id)}" type="button">Remove</button>
+                </div>
+              </div>
+            `;
+          })
+          .join("")
       : `<div class="empty-state"><strong>No split expenses yet</strong>Tap Add Split Expense to divide a bill.</div>`;
 
-    detail.innerHTML = `<div class="settlement-list">${settleHtml}</div>${expHtml}`;
+    const delGroupBar = `<div class="group-del-bar"><button class="text-action is-danger" data-del-group="${escapeHtml(activeGroup.id)}" type="button">Delete group</button></div>`;
+
+    detail.innerHTML = myStripHtml + yourSettleHtml + otherSettleHtml + memberBalHtml + expHtml + delGroupBar;
   }
 
   // INSIGHTS
@@ -1859,7 +1975,32 @@
       state.activeGroupId = btn.dataset.selectGroup;
       renderSplits();
     });
-    document.getElementById("active-group-detail").addEventListener("click", (e) => {
+    document.getElementById("active-group-detail").addEventListener("click", async (e) => {
+      const delGrp = e.target.closest("[data-del-group]");
+      if (delGrp) {
+        if (!confirm("Delete this group and all its split expenses?")) return;
+        const gid = delGrp.dataset.delGroup;
+        state.groups = state.groups.filter((g) => g.id !== gid);
+        state.splits = state.splits.filter((s) => s.groupId !== gid);
+        state.activeGroupId = state.groups[0]?.id || null;
+        writeStore(KEYS.groups, state.groups);
+        writeStore(KEYS.splits, state.splits);
+        renderSplits();
+        toast("Group deleted");
+        return;
+      }
+      const rem = e.target.closest("[data-remind-split]");
+      if (rem) {
+        const [gName, person, amt] = rem.dataset.remindSplit.split("|");
+        const msg = `Hi ${person}, quick reminder from Hisaab: your share in ${gName} is ${fmtMoney(Number(amt))}. UPI: ${state.upi}`;
+        if (window.AndroidBridge && window.AndroidBridge.copyText) {
+          window.AndroidBridge.copyText(msg);
+          toast("Reminder copied");
+        } else {
+          try { await navigator.clipboard.writeText(msg); toast("Reminder copied"); } catch { toast("Could not copy reminder"); }
+        }
+        return;
+      }
       const del = e.target.closest("[data-del-split]");
       if (del) {
         state.splits = state.splits.filter((s) => s.id !== del.dataset.delSplit);
@@ -1883,6 +2024,7 @@
         `<form id="new-group-form" class="sheet-form">
           <label class="field"><span>Group name</span><input id="ng-name" type="text" placeholder="e.g. Manali Trip" required /></label>
           <label class="field"><span>Friends (comma separated)</span><input id="ng-members" type="text" placeholder="Riya, Kabir, Dev" required /></label>
+          <p class="sheet-desc"><strong>You</strong> are automatically included in every group so your exact share &amp; net balance always stay tracked.</p>
           <button class="btn-primary" type="submit">Create group</button>
         </form>`,
         (body, close) => {
@@ -1917,7 +2059,12 @@
             <label class="field"><span>Total amount</span><input id="ns-amt" type="number" min="1" step="0.01" required /></label>
             <label class="field"><span>Paid by</span><select id="ns-payer">${grp.members.map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("")}</select></label>
           </div>
-          <p class="sheet-desc">Split equally between: ${escapeHtml(grp.members.join(", "))}</p>
+          <div class="field">
+            <span>Split between (tap to toggle)</span>
+            <div class="split-check-chips" id="ns-parts">
+              ${grp.members.map((m) => `<label class="split-check-chip"><input type="checkbox" value="${escapeHtml(m)}" checked /><span>${escapeHtml(m)}</span></label>`).join("")}
+            </div>
+          </div>
           <button class="btn-primary" type="submit">Add split expense</button>
         </form>`,
         (body, close) => {
@@ -1926,8 +2073,12 @@
             const title = body.querySelector("#ns-title").value.trim();
             const amount = Number(body.querySelector("#ns-amt").value);
             const paidBy = body.querySelector("#ns-payer").value;
-            if (!title || !amount) return;
-            state.splits.push({ id: uid(), groupId: grp.id, title, amount, paidBy, participants: [...grp.members], date: isoDay() });
+            const participants = Array.from(body.querySelectorAll("#ns-parts input:checked")).map((cb) => cb.value);
+            if (!title || !amount || !participants.length) {
+              toast("Pick at least 1 person to split with");
+              return;
+            }
+            state.splits.push({ id: uid(), groupId: grp.id, title, amount, paidBy, participants, date: isoDay() });
             writeStore(KEYS.splits, state.splits);
             close();
             renderSplits();
